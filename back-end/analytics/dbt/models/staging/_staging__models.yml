@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: stg_xau_1m
+    description: "XAU/USD 1 分钟 K 线 staging：毫秒时间戳转 UTC，剔除非正价格。粒度 1 行/1m K 线。"
+    columns:
+      - name: bar_ts
+        description: "K 线时间（UTC timestamp）。"
+        data_tests:
+          - not_null
+      - name: trade_date
+        description: "交易日（UTC 日期）。"
+        data_tests:
+          - not_null
+      - name: close_price
+        description: "收盘价（美元/盎司），恒为正。"
+        data_tests:
+          - not_null
+
+  - name: stg_news
+    description: >
+      金融新闻 staging：时间戳转 UTC，情绪规范化为 positive/neutral/negative（其余置 null），
+      并打「是否已标注」「是否黄金相关」标记。粒度 1 行/1 条新闻。
+    columns:
+      - name: news_id
+        description: "新闻主键。"
+        data_tests:
+          - unique
+          - not_null
+      - name: published_date
+        description: "发布日期（UTC）。"
+        data_tests:
+          - not_null
+      - name: sentiment
+        description: "规范化情绪标签；未标注为 null。"
+        data_tests:
+          - accepted_values:
+              values: ["positive", "neutral", "negative"]
+              config:
+                where: "sentiment is not null"
+      - name: is_gold_relevant
+        description: "是否黄金相关（category 命中宏观/贵金属类目，或标题命中关键词）。"
+        data_tests:
+          - not_null
+      - name: is_labeled
+        description: "是否已标注情绪。"
+        data_tests:
+          - not_null

@@ -42,7 +42,7 @@ models:
           - accepted_values: {values: ["backwardation", "contango", "flat"]}
 
   - name: mart_strike_distribution
-    description: "面板③押注分布：每(标的,到期日,行权价) 的 call/put OI、is_wall，附 max_pain、pc_ratio。"
+    description: "面板③押注分布：每(标的,到期日,行权价) 的 call/put OI、is_wall，附 max_pain、pc_ratio，以及看涨墙(call_wall_*,现价上方 call OI 最大=阻力)/看跌墙(put_wall_*,现价下方 put OI 最大=支撑)。"
     columns:
       - name: call_oi
         data_tests:

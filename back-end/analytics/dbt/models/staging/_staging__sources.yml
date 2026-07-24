@@ -1,0 +1,33 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      只读挂载的业务 SQLite 主库（shopback_data.db）。通过 DuckDB sqlite_scanner
+      以 read_only 方式 attach 为别名 `src`，dbt 只读不写，不影响现有 ETL。
+    database: src      # profiles.yml 里 attach 的别名
+    schema: main       # SQLite 默认 schema 名为 main
+    tables:
+      - name: xau_candles_1m
+        description: "XAU/USD 1 分钟 OHLCV K 线。open_time 为毫秒级 Unix 时间戳（UTC）。"
+        columns:
+          - name: open_time
+            description: "K 线开盘时间，毫秒 Unix 时间戳（UTC）。"
+            data_tests:
+              - not_null
+          - name: close
+            description: "收盘价（美元/盎司）。"
+            data_tests:
+              - not_null
+      - name: financial_news
+        description: "金融新闻流。published_at 为秒级 Unix 时间戳（UTC）；sentiment 由现有 pipeline 标注。"
+        columns:
+          - name: id
+            description: "新闻自增主键。"
+            data_tests:
+              - unique
+              - not_null
+          - name: published_at
+            description: "新闻发布时间，秒级 Unix 时间戳（UTC）。"
+          - name: sentiment
+            description: "情绪标签：positive / neutral / negative，或空字符串（未标注）。"

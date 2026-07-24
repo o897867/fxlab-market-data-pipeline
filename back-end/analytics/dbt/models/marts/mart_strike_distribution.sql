@@ -67,6 +67,33 @@ max_pain as (
         row_number() over (partition by underlying_code, expiration order by total_pain asc) as rn
     from pain
 
+),
+
+call_wall as (
+
+    -- 看涨墙 = 现价「上方」call OI 最大的行权价（价格天花板/阻力）。
+    -- 平手时取离现价更近的那个（更贴近有效阻力）。
+    select underlying_code, expiration,
+        strike as call_wall_strike, call_oi as call_wall_oi
+    from per_strike
+    where strike >= spot and call_oi > 0
+    qualify row_number() over (
+        partition by underlying_code, expiration
+        order by call_oi desc, abs(strike - spot) asc) = 1
+
+),
+
+put_wall as (
+
+    -- 看跌墙 = 现价「下方」put OI 最大的行权价（价格地板/支撑）。
+    select underlying_code, expiration,
+        strike as put_wall_strike, put_oi as put_wall_oi
+    from per_strike
+    where strike <= spot and put_oi > 0
+    qualify row_number() over (
+        partition by underlying_code, expiration
+        order by put_oi desc, abs(strike - spot) asc) = 1
+
 )
 
 select
@@ -80,7 +107,13 @@ select
     r.oi_rank,
     (r.oi_rank <= 5)                  as is_wall,     -- 押注最多的前 5 个价位
     pc.pc_ratio,
-    mp.max_pain_strike
+    mp.max_pain_strike,
+    cw.call_wall_strike,                              -- 阻力：现价上方 call OI 最大处
+    cw.call_wall_oi,
+    pw.put_wall_strike,                               -- 支撑：现价下方 put OI 最大处
+    pw.put_wall_oi
 from ranked r
 left join pc      on r.underlying_code = pc.underlying_code and r.expiration = pc.expiration
 left join max_pain mp on r.underlying_code = mp.underlying_code and r.expiration = mp.expiration and mp.rn = 1
+left join call_wall cw on r.underlying_code = cw.underlying_code and r.expiration = cw.expiration
+left join put_wall  pw on r.underlying_code = pw.underlying_code and r.expiration = pw.expiration

@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: int_xau_daily_vol
+    description: >
+      中间层：1m K 线聚合到日级已实现波动率，并预计算事件研究的前/后窗口波动率与滚动基线。
+      粒度 = 1 行 / 有效交易日（≥ min_bars_per_day 根 K 线）。
+    columns:
+      - name: trade_date
+        description: "交易日（UTC）。"
+        data_tests:
+          - unique
+          - not_null
+      - name: day_idx
+        description: "交易日连续序号（用于按交易日而非自然日做窗口偏移）。"
+        data_tests:
+          - unique
+          - not_null
+      - name: realized_vol
+        description: "日内已实现波动率 = sqrt(Σ 相邻 1m 对数收益的平方)。事件研究 t=0 的波动率。"
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: true
+      - name: baseline_vol
+        description: "预期波动率基线 = 估计窗口 [t-25, t-6] 的 realized_vol 均值；序列前段为 null。"
+      - name: daily_volume
+        description: "当日成交量合计（回归控制变量）。"
+      - name: daily_log_return
+        description: "当日对数收益 = ln(收盘/开盘)。"
+      - name: bar_count
+        description: "当日 1m K 线根数。"
+        data_tests:
+          - not_null
+
+  - name: int_news_daily
+    description: >
+      中间层：黄金相关 + 已标注情绪的新闻聚合到日级情绪画像。
+      粒度 = 1 行 / 有效事件日（≥ min_articles_per_day 条）。
+    columns:
+      - name: event_date
+        description: "事件日（UTC），t=0。"
+        data_tests:
+          - unique
+          - not_null
+      - name: n_total
+        description: "当日黄金相关已标注新闻总条数（事件强度）。"
+        data_tests:
+          - not_null
+      - name: net_sentiment
+        description: "净情绪得分 = (n_pos - n_neg)/n_total，取值 [-1, 1]。"
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: -1
+              max_value: 1
+              inclusive: true
+      - name: dominant_sentiment
+        description: "当日主导情绪。"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ["positive", "neutral", "negative"]
+
+  - name: fct_event_study
+    description: >
+      事件研究事实宽表（最终产物）。粒度 = 1 行 / 事件日（既有黄金相关情绪新闻、又有有效金价波动率）。
+      t=0 = event_date。携带情绪画像、前/后窗口（异常）已实现波动率、控制变量。
+      异常波动率 abn_rv_fwd_Nd = rv_fwd_Nd - baseline_vol；_pct 为相对基线的百分比。
+    columns:
+      - name: event_date
+        description: "事件日（UTC），t=0。"
+        data_tests:
+          - unique
+          - not_null
+      - name: dominant_sentiment
+        description: "当日主导情绪（事件分组键）。"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ["positive", "neutral", "negative"]
+      - name: net_sentiment
+        description: "净情绪得分 [-1, 1]。"
+        data_tests:
+          - not_null
+      - name: rv_t0
+        description: "事件当天已实现波动率。"
+        data_tests:
+          - not_null
+      - name: baseline_vol
+        description: "事件前滚动波动率基线（用于计算异常波动率）。"
+        data_tests:
+          - not_null
+      - name: n_total
+        description: "事件强度（当日黄金相关新闻条数）。"
+        data_tests:
+          - not_null
