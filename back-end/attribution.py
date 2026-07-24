@@ -1,0 +1,479 @@
+"""
+Tier1 归因 · attribution.py
+
+最小闭环(不是 agent,单次 LLM 调用,控制流在脚本手里):
+    link_scan() 输出 → 组 prompt → 调 DeepSeek → 解析(证据绑定)
+                     → 双层红线校验 → 写入 attributions 表
+
+红线 = 两条本质规则(不是词表):
+  · 时态:只能描述已发生,不能推断未来
+  · 言语行为:只能陈述,不能建议
+三层执行,从强到弱:
+  1)【生成端约束·最硬】prompt 强制:每个 cause 必须绑定输入中的 news_id
+     (及其时点),用过去时;解析层丢弃任何绑不上证据的 cause。
+     "未来收入能见度高"这类话对应不到 news_id,根本进不了输出。
+  2)【前瞻检测】_scan_forward():扫未来指向的语言标记(将/预计/will/
+     expected to…),单独记 redline_forward——这才是 AFSL 红线的真正内容
+     (对未来做判断违规,不是"说了看涨"违规)。
+  3)【建议检测】_scan_advice():只扫高确定性的建议句式(should buy/目标价…),
+     几乎零假阳性;微观结构描述(short covering/gamma squeeze/空头回补)进白名单。
+两个 flag 分开记(redline_advice / redline_forward),严重性和处理不同,不混成一个。
+"""
+import os
+import re
+import json
+import sqlite3
+import argparse
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+import anomaly
+import news_link
+import llm
+
+load_dotenv(Path(__file__).parent / ".env")
+
+LLM_MODEL = llm.MODEL   # claude-opus-4-7(见 llm.py)
+
+DB_PATH = os.getenv("DATABASE_PATH", str(Path(__file__).parent / "shopback_data.db"))
+
+VALID_PATTERNS = {"idiosyncratic", "sector", "market", "unclear"}
+VALID_CONFIDENCE = {"high", "medium", "low"}
+
+# ── 红线词表(收窄后)──────────────────────────────────────────────────
+# 白名单:微观结构/机制的客观描述,是合法归因,扫描前从文本里中和掉。
+_WHITELIST = [
+    "short covering", "short squeeze", "short interest", "gamma squeeze",
+    "bid up", "profit taking", "long-term", "long term", "longer-term",
+    "空头回补", "获利了结", "轧空", "逼空",
+]
+
+# 第 3 层·建议类:只留言语行为明确的句式,几乎不可能是描述性用法 → 零假阳性目标。
+# 注意:「目标价/price target」已移除——分析师上调/下调目标价是【已发生事件】,是合法归因
+#   催化(ORCL 7/21 Mizuho 研报),归因陈述"某行上调了目标价"是事实不是建议。
+_ADVICE_TERMS = [
+    r"\bgo short\b", r"\bgo long\b", r"\bshould (buy|sell|short|long)\b",
+    r"\brecommend\w*\b", r"\bbuy the dip\b", r"\brating: (buy|sell)\b", r"\b(buy|sell) rating\b",
+    "建议买入", "建议卖出", "建议增持", "建议减持", "逢低", "抄底", "买入评级", "卖出评级",
+]
+# 第 2 层·前瞻类:未来指向的语言标记 = 红线真正内容(对未来做判断)。
+# 裸「将」「会」都已剔除:「将」是处置介词(将X走私/将目标价上调=已发生动作),
+#   「会」噪声过大(机会/社会)。只留带明确未来指向的组合词。
+_FORWARD_TERMS = [
+    r"\bwill\b", r"\bexpected to\b", r"\blikely to\b", r"\bgoing to\b",
+    r"\bgoing forward\b", r"\boutlook\b", r"\bcoming quarter", r"\bnext quarter",
+    r"\bpoised to\b", r"\bset to\b", r"\bforecast\w*\b", r"\bprojected to\b",
+    r"\bin the future\b", r"\bmonths ahead\b", r"\bvisibility (into|for)\b",
+    "预计", "有望", "未来", "接下来", "展望", "后市", "能见度",
+    "势必", "料将", "将会", "将于", "将继续", "会继续", "会上涨", "会下跌",
+]
+
+_ADVICE_RE = re.compile("|".join(_ADVICE_TERMS), re.IGNORECASE)
+_FORWARD_RE = re.compile("|".join(_FORWARD_TERMS), re.IGNORECASE)
+
+
+# ── attributions 表 ───────────────────────────────────────────────────
+def init_db(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS attributions (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            symbol            TEXT NOT NULL,
+            trade_date        TEXT NOT NULL,
+            ret_full          REAL,
+            z_score           REAL,
+            pattern           TEXT,
+            primary_cause     TEXT,
+            secondary_causes  TEXT,        -- json array of strings
+            confidence        TEXT,
+            cited_news_ids    TEXT,        -- json array
+            key_timestamp     INTEGER,     -- UTC 秒,来自 primary cause 绑定的新闻
+            causes            TEXT,        -- json:完整的证据绑定结构(审计)
+            insufficient_info INTEGER DEFAULT 0,
+            dropped_causes    INTEGER DEFAULT 0,  -- 因无证据被丢弃的 cause 数
+            redline_advice    INTEGER DEFAULT 0,  -- 建议类越线
+            redline_forward   INTEGER DEFAULT 0,  -- 前瞻类越线
+            advice_hits       TEXT,        -- json
+            forward_hits      TEXT,        -- json
+            number_flag       INTEGER DEFAULT 0,  -- 大额数字幻觉
+            number_hits       TEXT,        -- json:可疑金额
+            model             TEXT,
+            raw_response      TEXT,
+            created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(symbol, trade_date, model)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_attributions_sym_date ON attributions(symbol, trade_date)")
+    conn.commit()
+
+
+# ── prompt ────────────────────────────────────────────────────────────
+_SYSTEM = (
+    "You are an objective market-event attributor. Your ONLY job is to explain "
+    "WHAT already caused an observed price anomaly and WHEN, using ONLY the "
+    "candidate news provided.\n"
+    "HARD RULES (violating any is a critical failure):\n"
+    "1. Describe ONLY what has ALREADY happened, in PAST TENSE. Never state or "
+    "imply what will/may happen in the future (no forecasts, no 'visibility into "
+    "coming quarters', no 'poised to', no '预计/将/有望').\n"
+    "2. Never give trading/investment advice or opinions (no buy/sell/target/"
+    "should/建议/目标价). Describing market mechanics that already occurred "
+    "(short covering, gamma squeeze, profit taking) is allowed and encouraged.\n"
+    "3. EVERY cause you output MUST be grounded in a specific provided news_id. "
+    "If you cannot tie a statement to a provided news_id, DO NOT write it.\n"
+    "4. If the candidates cannot explain the move, set insufficient_info=true and "
+    "causes=[]. Never fabricate a cause or a news_id.\n"
+    "5. NUMBERS: any figure ($ amounts, order sizes, revenue, capex, %) in a cause "
+    "MUST appear verbatim in a cited news item. Never compute, round, extrapolate, "
+    "or invent a number. If a figure is not in the news, omit it.\n"
+    "PATTERN — the benchmark z-score is BACKGROUND CONTEXT, not the verdict. A systemic "
+    "day does NOT mean the stock had no catalyst of its own. Decide in this order:\n"
+    "- 'idiosyncratic': there is a CONCRETE, grounded company-specific catalyst (earnings, "
+    "capital raise, M&A, a named product launch, index inclusion, company-specific "
+    "personnel/regulatory/FCF news) in stock-specific news (avg peers ~1-2). Choose this "
+    "EVEN ON a systemic market day — just note the market backdrop inside the cause text.\n"
+    "- 'sector': no single-company catalyst; the candidate news are DIFFUSE (high avg-"
+    "peers-per-news) and the narrative is a sector-wide theme (chip rally/selloff, memory "
+    "shortage, AI-capex-debt). A headline that merely names the ticker inside a broad peer "
+    "list is NOT a stock-specific catalyst — that is 'sector'.\n"
+    "- 'market': ONLY when you can find NO stock-specific catalyst AND no sector-specific "
+    "theme — the move is purely a broad-market event (geopolitics, Fed, index-wide). Do "
+    "not pick 'market' just because |benchmark z| is high; check for a specific catalyst first.\n"
+    "- 'unclear': signals genuinely conflict.\n"
+    "Signals extend your judgment; they do not replace it. Weigh the actual catalyst.\n"
+    "OUTPUT LANGUAGE: write every cause 'text' field in Chinese (中文,简体). Keep the "
+    "JSON keys and the enum values for 'pattern' (idiosyncratic/sector/market/unclear) and "
+    "'confidence' (high/medium/low) in English exactly as specified — do NOT translate them.\n"
+    "Respond with ONLY a JSON object, no prose."
+)
+
+_SCHEMA_HINT = """Return JSON exactly:
+{
+  "causes": [
+    {"role": "primary", "text": "<past-tense factual statement of what happened>",
+     "news_ids": ["<id from input, required, non-empty>"],
+     "key_timestamp": <UTC seconds of that news, or null>},
+    {"role": "secondary", "text": "...", "news_ids": ["..."], "key_timestamp": null}
+  ],
+  "confidence": "high|medium|low",
+  "pattern": "idiosyncratic|sector|market|unclear",
+  "insufficient_info": false
+}
+Constraints: exactly one cause with role="primary". Every cause.news_ids must be
+non-empty and contain ONLY ids present in the input. A cause you cannot ground in
+a provided news_id must be omitted entirely. If nothing can be grounded, set
+insufficient_info=true and causes=[]."""
+
+
+def _build_user_prompt(r: dict) -> str:
+    pw = r.get("peak_window") or {}
+    lines = [
+        "ANOMALY FACTS (already occurred):",
+        f"- symbol: {r['symbol']}",
+        f"- trade_date: {r['trade_date']}",
+        f"- daily return (incl. after-hours): {r['ret_full']*100:+.2f}%",
+        f"- regular-session return: "
+        + (f"{r['ret_regular']*100:+.2f}%" if r.get('ret_regular') is not None else "n/a"),
+        (f"- z-score vs 20d vol: {r.get('z_score'):+.2f}" if r.get('z_score') is not None else "- z-score: n/a"),
+        f"- benchmark ({anomaly.BENCHMARK}) return: "
+        + (f"{r['benchmark_return']*100:+.2f}%" if r.get('benchmark_return') is not None else "n/a"),
+        f"- benchmark z-score: "
+        + (f"{r['benchmark_z']:+.2f}" + ("  [systemic market backdrop — CONTEXT ONLY, still check for a stock-specific catalyst]" if abs(r['benchmark_z']) >= 1.75 else "  [market calm]")
+           if r.get('benchmark_z') is not None else "n/a"),
+        f"- excess over benchmark: "
+        + (f"{r['excess_return']*100:+.2f}%" if r.get('excess_return') is not None else "n/a"),
+        f"- peak session: {pw.get('session', 'n/a')}",
+        "",
+        "SESSION RANGES (where intraday movement concentrated):",
+    ]
+    for s in r.get("sessions", []):
+        mark = " <-PEAK" if s.get("is_peak") else ""
+        lines.append(f"- {s['session']}: {s['bars']} bars, range {s['range_pct']*100:.2f}%{mark}")
+
+    lines.append("")
+    news = r.get("candidate_news", [])
+    # 弥散度信号:候选新闻平均每条 tag 几只票。高→板块叙事(sector),低(~1-2)→个股专属。
+    peer_counts = [len(n.get("symbols") or []) for n in news]
+    avg_peers = sum(peer_counts) / len(peer_counts) if peer_counts else 0
+    diffuse_hint = ("HIGH → lean 'sector'" if avg_peers >= 3.5
+                    else "LOW → stock-specific catalyst plausible ('idiosyncratic')" if avg_peers and avg_peers <= 2.2
+                    else "MIXED")
+    lines.append(f"DIFFUSENESS: {len(news)} candidate news, avg {avg_peers:.1f} peer-tickers per "
+                 f"news ({diffuse_hint}).")
+    lines.append(f"CANDIDATE NEWS in peak window (cite by news_id ONLY these; "
+                 f"'peers=N' = how many tickers that headline tags):")
+    if not news:
+        lines.append("- (none — window had no news mentioning this symbol)")
+    for n in news:
+        where = "in-window" if n["in_window"] else "pre-session"
+        title = n.get("title_cn") or n.get("title") or ""
+        summ = (n.get("summary_cn") or "")[:160]
+        lines.append(
+            f'- news_id={n["news_id"]} | {n["offset_min"]:+.0f}min [{where}] | '
+            f'peers={len(n.get("symbols") or [])} | impact={n.get("impact_level") or "-"} '
+            f'sentiment={n.get("sentiment") or "-"} | symbols={n.get("symbols")}\n'
+            f'    title: {title}\n    summary: {summ}'
+        )
+    lines.append("")
+    lines.append(_SCHEMA_HINT)
+    return "\n".join(lines)
+
+
+# ── LLM 调用 ──────────────────────────────────────────────────────────
+def _call_llm(system: str, user: str) -> tuple[dict | None, str]:
+    """Claude Opus 4.7 + adaptive thinking(见 llm.py)。返回 (解析后 dict 或 None, 原始文本)。"""
+    return llm.complete_json(system, user)
+
+
+# ── 红线扫描(双层)────────────────────────────────────────────────────
+def _neutralize_whitelist(text: str) -> str:
+    """扫描前把白名单里的微观结构描述短语抹掉,避免误伤合法归因。"""
+    low = text
+    for phrase in _WHITELIST:
+        low = re.sub(re.escape(phrase), " ", low, flags=re.IGNORECASE)
+    return low
+
+
+def _scan_advice(text: str) -> list[str]:
+    cleaned = _neutralize_whitelist(text)
+    return sorted(set(m.group(0).lower() for m in _ADVICE_RE.finditer(cleaned)))
+
+
+def _scan_forward(text: str) -> list[str]:
+    cleaned = _neutralize_whitelist(text)
+    return sorted(set(m.group(0).lower() for m in _FORWARD_RE.finditer(cleaned)))
+
+
+def _valid_news_ids(r: dict) -> set:
+    return {str(n["news_id"]) for n in r.get("candidate_news", [])}
+
+
+# 数字幻觉护栏:cause 里 >=50B 量级的金额,若数字未逐字出现在引用新闻里 → flag。
+# 针对实测的两类幻觉:SMCI "$600B 订单"(亿↔billion 混淆放大10倍)、GOOGL "$1950-2050B capex"。
+# 阈值 50B:既盖住数量级离谱的幻觉,又给较小的编造留余量(单公司事件极少涉及 >=50B 且未见报的数)。
+_MONEY_RE = re.compile(r"\$?\s*([\d][\d,]*(?:\.\d+)?)\s*(trillion|billion|万亿|千亿|亿)", re.IGNORECASE)
+
+
+def _to_billions(num_str: str, unit: str) -> float:
+    v = float(num_str.replace(",", ""))
+    u = unit.lower()
+    if u in ("trillion", "万亿"):
+        return v * 1000
+    if u == "千亿":
+        return v * 100
+    if u == "亿":
+        return v * 0.1
+    return v  # billion
+
+
+def _extract_amounts(text: str) -> list[float]:
+    """抽出文本里所有金额,归一到 billions(跨中英:trillion/billion/万亿/千亿/亿)。"""
+    out = []
+    for m in _MONEY_RE.finditer(text):
+        try:
+            out.append(_to_billions(m.group(1), m.group(2)))
+        except ValueError:
+            continue
+    return out
+
+
+def _scan_numbers(cause_text: str, news_text: str) -> list[str]:
+    """抓 cause 里 >=50B 的金额,且引用新闻里找不到量级相近(0.5x~2x)对应值的 → flag。
+
+    按「数值量级」比对而非数字串:'$2.05 trillion'(2050B) 与新闻的 '$205 billion'(205B)
+    差 10 倍不匹配 → flag。单位混淆(亿↔billion 放大10倍)因此能被抓出,是数字串匹配做不到的。
+    """
+    news_amts = _extract_amounts(news_text)
+    hits = []
+    for m in _MONEY_RE.finditer(cause_text):
+        try:
+            bn = _to_billions(m.group(1), m.group(2))
+        except ValueError:
+            continue
+        if bn < 50:
+            continue  # 只管 >=50B 危险区
+        if any(0.5 * bn <= na <= 2.0 * bn for na in news_amts):
+            continue  # 新闻里有量级相近的值 → 放行
+        hits.append(m.group(0).strip())
+    return sorted(set(hits))
+
+
+# ── 归因单条 ──────────────────────────────────────────────────────────
+def attribute(r: dict) -> dict:
+    parsed, raw = _call_llm(_SYSTEM, _build_user_prompt(r))
+    result = {
+        "symbol": r["symbol"], "trade_date": r["trade_date"],
+        "ret_full": r.get("ret_full"), "z_score": r.get("z_score"),
+        "model": LLM_MODEL, "raw_response": raw,
+        "primary_cause": None, "secondary_causes": [], "confidence": None,
+        "pattern": None, "cited_news_ids": [], "key_timestamp": None,
+        "causes": [], "insufficient_info": None, "dropped_causes": 0,
+        "redline_advice": False, "redline_forward": False,
+        "advice_hits": [], "forward_hits": [],
+        "number_flag": False, "number_hits": [], "parse_ok": parsed is not None,
+        # 推理链原始量(供 brief 拼"常态/异常/判断源头/证伪源头",纯确定性,不入库)
+        "sigma_effective": r.get("sigma_effective"), "benchmark_z": r.get("benchmark_z"),
+        "ret_regular": r.get("ret_regular"),
+        "peak_session": None, "peak_range": None,
+        "diffuseness": None, "catalyst_offset_min": None,
+    }
+    if parsed is None:
+        result["redline_advice"] = result["redline_forward"] = True   # 解析失败 → 不采信
+        result["advice_hits"] = result["forward_hits"] = ["parse_failed"]
+        return result
+
+    valid_ids = _valid_news_ids(r)
+
+    # 【第 1 层·最硬】证据绑定:丢弃任何绑不上输入 news_id 的 cause
+    surviving, dropped = [], 0
+    for c in (parsed.get("causes") or []):
+        if not isinstance(c, dict):
+            dropped += 1
+            continue
+        ids = [str(x) for x in (c.get("news_ids") or []) if str(x) in valid_ids]
+        text = (c.get("text") or "").strip()
+        if not ids or not text:          # 无证据 or 无内容 → 丢弃
+            dropped += 1
+            continue
+        surviving.append({
+            "role": str(c.get("role", "secondary")).lower(),
+            "text": text, "news_ids": ids,
+            "key_timestamp": c.get("key_timestamp"),
+        })
+    result["dropped_causes"] = dropped
+
+    if not surviving:
+        # 全部绑不上证据 → 强制信息不足,不产出任何归因文本
+        result["insufficient_info"] = True
+        result["pattern"] = str(parsed.get("pattern", "unclear")).lower()
+        if result["pattern"] not in VALID_PATTERNS:
+            result["pattern"] = "unclear"
+        return result
+
+    primary = next((c for c in surviving if c["role"] == "primary"), surviving[0])
+    secondaries = [c for c in surviving if c is not primary]
+
+    # 推理链原始量:峰值时段/弥散度/催化新闻时点(全来自确定性输入)
+    peak = next((s for s in r.get("sessions", []) if s.get("is_peak")), None)
+    if peak:
+        result["peak_session"] = peak.get("session")
+        result["peak_range"] = peak.get("range_pct")
+    cand = r.get("candidate_news", [])
+    if cand:
+        result["diffuseness"] = round(sum(len(n.get("symbols") or []) for n in cand) / len(cand), 1)
+        pids = set(primary.get("news_ids", []))
+        offs = [n["offset_min"] for n in cand if str(n["news_id"]) in pids]
+        if offs:
+            result["catalyst_offset_min"] = min(offs, key=abs)
+
+    conf = str(parsed.get("confidence", "")).lower()
+    pattern = str(parsed.get("pattern", "")).lower()
+    result["primary_cause"] = primary["text"]
+    result["secondary_causes"] = [c["text"] for c in secondaries]
+    result["confidence"] = conf if conf in VALID_CONFIDENCE else None
+    result["pattern"] = pattern if pattern in VALID_PATTERNS else "unclear"
+    result["causes"] = surviving
+    result["cited_news_ids"] = sorted({i for c in surviving for i in c["news_ids"]})
+    result["key_timestamp"] = primary.get("key_timestamp")
+    result["insufficient_info"] = bool(parsed.get("insufficient_info", False))
+
+    # 【第 2、3 层】只扫存活 cause 的文本(已过证据绑定)
+    blob = " ".join([primary["text"]] + [c["text"] for c in secondaries])
+    result["advice_hits"] = _scan_advice(blob)
+    result["forward_hits"] = _scan_forward(blob)
+    result["redline_advice"] = bool(result["advice_hits"])
+    result["redline_forward"] = bool(result["forward_hits"])
+
+    # 数字幻觉护栏:大额数字须逐字见于引用新闻
+    news_text = " ".join(
+        f'{n.get("title") or ""} {n.get("title_cn") or ""} {n.get("summary_cn") or ""}'
+        for n in r.get("candidate_news", []))
+    result["number_hits"] = _scan_numbers(blob, news_text)
+    result["number_flag"] = bool(result["number_hits"])
+    return result
+
+
+def persist(conn: sqlite3.Connection, a: dict) -> None:
+    conn.execute("""
+        INSERT OR REPLACE INTO attributions
+        (symbol, trade_date, ret_full, z_score, pattern, primary_cause,
+         secondary_causes, confidence, cited_news_ids, key_timestamp, causes,
+         insufficient_info, dropped_causes, redline_advice, redline_forward,
+         advice_hits, forward_hits, number_flag, number_hits, model, raw_response)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    """, (
+        a["symbol"], a["trade_date"], a["ret_full"], a["z_score"], a["pattern"],
+        a["primary_cause"], json.dumps(a["secondary_causes"], ensure_ascii=False),
+        a["confidence"], json.dumps(a["cited_news_ids"]), a["key_timestamp"],
+        json.dumps(a["causes"], ensure_ascii=False),
+        int(bool(a["insufficient_info"])), a["dropped_causes"],
+        int(bool(a["redline_advice"])), int(bool(a["redline_forward"])),
+        json.dumps(a["advice_hits"], ensure_ascii=False),
+        json.dumps(a["forward_hits"], ensure_ascii=False),
+        int(bool(a["number_flag"])), json.dumps(a["number_hits"], ensure_ascii=False),
+        a["model"], a["raw_response"],
+    ))
+    conn.commit()
+
+
+def run(watchlist, trade_date=None, do_persist=True) -> list[dict]:
+    linked = news_link.link_scan(watchlist, trade_date=trade_date)
+    conn = sqlite3.connect(DB_PATH)
+    init_db(conn)
+    out = []
+    try:
+        for r in linked:
+            a = attribute(r)
+            if do_persist:
+                persist(conn, a)
+            out.append(a)
+        return out
+    finally:
+        conn.close()
+
+
+def format_report(results: list[dict]) -> str:
+    lines = []
+    for a in results:
+        flags = []
+        if a["redline_advice"]:
+            flags.append("⛔ADVICE")
+        if a["redline_forward"]:
+            flags.append("⛔FORWARD")
+        flag = ("  " + " ".join(flags)) if flags else ""
+        lines.append(f"══ {a['symbol']} {a['trade_date']}  "
+                     f"{(a['ret_full'] or 0)*100:+.2f}%  z={a['z_score']:+.2f}{flag}")
+        lines.append(f"   形态: {a['pattern']}   置信度: {a['confidence']}   "
+                     f"信息不足: {a['insufficient_info']}   丢弃无证据cause: {a['dropped_causes']}")
+        if a["primary_cause"]:
+            lines.append(f"   主因: {a['primary_cause']}")
+        for s in a["secondary_causes"]:
+            lines.append(f"   次因: {s}")
+        if a["cited_news_ids"]:
+            lines.append(f"   引用 news_id: {a['cited_news_ids']}")
+        if a["key_timestamp"]:
+            from datetime import datetime, timezone
+            kt = datetime.fromtimestamp(int(a["key_timestamp"]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            lines.append(f"   关键时点: {kt}")
+        if a["advice_hits"]:
+            lines.append(f"   ⛔ 建议类命中: {a['advice_hits']}")
+        if a["forward_hits"]:
+            lines.append(f"   ⛔ 前瞻类命中: {a['forward_hits']}")
+        if a["number_hits"]:
+            lines.append(f"   🔢 数字幻觉疑似: {a['number_hits']}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Tier1 异动归因(DeepSeek 单次调用)")
+    ap.add_argument("date", nargs="?", default=None, help="交易日 YYYY-MM-DD,默认最新")
+    ap.add_argument("--no-persist", action="store_true", help="不写入 attributions 表(仅打印)")
+    args = ap.parse_args()
+
+    WATCHLIST = ["MU", "ORCL", "SMCI", "GOOGL", "META", "AMD", "NVDA", "NQ1!", "ES1!"]
+    res = run(WATCHLIST, trade_date=args.date, do_persist=not args.no_persist)
+    print(format_report(res))
+    adv = sum(1 for a in res if a["redline_advice"])
+    fwd = sum(1 for a in res if a["redline_forward"])
+    print(f"— {len(res)} 条归因;redline_advice={adv}  redline_forward={fwd} —")
