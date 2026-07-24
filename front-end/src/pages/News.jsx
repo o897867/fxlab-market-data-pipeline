@@ -15,7 +15,7 @@ const CATEGORIES = [
 
 const API = () => import.meta.env.VITE_API_URL || '';
 
-const News = ({ onNavigate }) => {
+const News = ({ onNavigate, embedded }) => {
   const { currentLanguage } = useLanguage();
   const isChinese = currentLanguage === 'zh-CN';
 
@@ -42,7 +42,7 @@ const News = ({ onNavigate }) => {
   const fetchNews = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ important_limit: '20', others_limit: '30' });
+      const params = new URLSearchParams({ limit: '20' });
       if (category) params.set('category', category);
       if (sentiment) params.set('sentiment', sentiment);
       if (impact) params.set('impact', impact);
@@ -80,7 +80,7 @@ const News = ({ onNavigate }) => {
 
   return (
     <div className="nd">
-      <TopNav onNavigate={onNavigate} activePage="news" />
+      {!embedded && <TopNav onNavigate={onNavigate} activePage="news" />}
       <div className="nd-wrap">
         {/* masthead */}
         <div className="nd-mast">

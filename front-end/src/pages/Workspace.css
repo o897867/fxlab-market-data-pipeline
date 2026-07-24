@@ -1,0 +1,155 @@
+/* ══════════════════════════════════════════════════════════════
+   统一工作台 · Unified Workspace shell
+   Sidebar + topbar chrome hosting the five data panels.
+   Colours/type come from the global editorial tokens (index.css),
+   so light/dark themes follow the site theme toggle automatically.
+   ══════════════════════════════════════════════════════════════ */
+
+.lx-ws {
+  --side-w: 268px;
+  display: grid;
+  grid-template-columns: var(--side-w) 1fr;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.lx-ws .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.lx-ws button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+.lx-ws a { text-decoration: none; color: inherit; }
+.lx-ws .up { color: #166534; }
+.lx-ws .dn { color: #991b1b; }
+[data-theme="dark"] .lx-ws .up { color: #4ea373; }
+[data-theme="dark"] .lx-ws .dn { color: #e06666; }
+
+@keyframes lx-ws-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* ── Sidebar ── */
+.lx-ws__side {
+  position: sticky; top: 0; align-self: start; height: 100vh;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  display: flex; flex-direction: column;
+  padding: 30px 22px 26px;
+  z-index: 60;
+}
+.lx-ws__brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 26px; border-bottom: 1px solid var(--border-soft); margin-bottom: 28px; text-align: left; width: 100%; }
+.lx-ws__mark { width: 30px; height: 30px; border-radius: 9px; background: var(--text); color: var(--bg-paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-serif); font-size: 16px; font-weight: 600; flex-shrink: 0; }
+[data-theme="dark"] .lx-ws__mark { color: #0f0f0f; background: var(--text); }
+.lx-ws__brand-tx { display: flex; flex-direction: column; }
+.lx-ws__name { font-family: var(--font-serif); font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+.lx-ws__name .lt { color: var(--text-tertiary); font-weight: 400; }
+.lx-ws__sub { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.14em; color: var(--text-quiet); margin-top: 2px; }
+
+.lx-ws__label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-quiet); padding: 0 12px; margin: 2px 0 16px; }
+.lx-ws__label--more { margin-top: 32px; }
+
+.lx-ws__nav { display: flex; flex-direction: column; gap: 8px; }
+.lx-ws__item { display: flex; align-items: center; gap: 13px; padding: 15px 14px; border-radius: 12px; color: var(--text-muted); transition: background 140ms, color 140ms; width: 100%; text-align: left; }
+.lx-ws__item:hover { background: var(--bg-secondary); color: var(--text); }
+.lx-ws__item.on { background: var(--text); color: var(--bg-paper); }
+[data-theme="dark"] .lx-ws__item.on { color: #0f0f0f; }
+.lx-ws__item.on .lx-ws__item-en { color: rgba(127, 127, 127, 0.7); }
+.lx-ws__ic { width: 20px; height: 20px; flex-shrink: 0; }
+.lx-ws__ic svg { width: 100%; height: 100%; display: block; }
+.lx-ws__item-tx { display: flex; flex-direction: column; line-height: 1.28; }
+.lx-ws__item-cn { font-family: var(--font-serif); font-size: 15.5px; font-weight: 500; }
+.lx-ws__item-en { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-quiet); }
+.lx-ws__item--sub { padding: 13px 14px; }
+.lx-ws__item--sub .lx-ws__item-cn { font-size: 14.5px; font-weight: 400; }
+
+.lx-ws__spacer { flex: 1; min-height: 40px; }
+
+.lx-ws__status { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: var(--bg-secondary); }
+.lx-ws__status .row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+.lx-ws__status .k { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; color: var(--text-tertiary); }
+.lx-ws__status .v { font-family: var(--font-mono); font-size: 11px; }
+.lx-ws .live { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 9.5px; color: #991b1b; letter-spacing: 0.1em; text-transform: uppercase; }
+[data-theme="dark"] .lx-ws .live { color: #e06666; }
+.lx-ws .live__dot { width: 6px; height: 6px; border-radius: 999px; background: #ef4444; animation: lx-ws-blink 2.5s infinite; }
+
+.lx-ws__acct { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 6px; border-radius: 10px; transition: background 140ms; }
+.lx-ws__acct:hover { background: var(--bg-secondary); }
+.lx-ws__avatar { width: 30px; height: 30px; border-radius: 999px; background: linear-gradient(135deg, #3f3f46, #18181b); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-serif); font-size: 13px; flex-shrink: 0; }
+.lx-ws__acct-tx { display: flex; flex-direction: column; line-height: 1.3; }
+.lx-ws__acct-tx .nm { font-size: 12.5px; font-weight: 500; }
+.lx-ws__acct-tx .rl { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); letter-spacing: 0.04em; }
+
+/* ── Main column ── */
+.lx-ws__main { min-width: 0; display: flex; flex-direction: column; }
+
+.lx-ws__topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 20px;
+  padding: 0 24px; height: 64px;
+  background: var(--bg-paper);
+  border-bottom: 1px solid var(--border);
+}
+@supports (backdrop-filter: blur(10px)) {
+  .lx-ws__topbar { background: color-mix(in srgb, var(--bg-paper) 90%, transparent); backdrop-filter: saturate(140%) blur(10px); }
+}
+.lx-ws__burger { display: none; width: 34px; height: 34px; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 9px; color: var(--text-muted); }
+.lx-ws__burger svg { width: 18px; height: 18px; }
+
+.lx-ws__tb-title { flex-shrink: 0; min-width: 0; }
+.lx-ws__tb-eyebrow { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); white-space: nowrap; }
+.lx-ws__tb-h { font-family: var(--font-serif); font-size: 19px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.lx-ws__tb-r { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.lx-ws__ticker { display: flex; gap: 16px; }
+.lx-ws__nt { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); font-size: 11px; }
+.lx-ws__nt .k { color: var(--text-tertiary); letter-spacing: 0.04em; }
+.lx-ws__tb-toggles { display: flex; align-items: center; gap: 8px; }
+.lx-ws__tb-cta { font-size: 12.5px; padding: 8px 15px; border: 1px solid var(--text); border-radius: 10px; white-space: nowrap; transition: background 120ms, color 120ms; }
+.lx-ws__tb-cta:hover { background: var(--text); color: var(--bg-paper); }
+[data-theme="dark"] .lx-ws__tb-cta:hover { color: #0f0f0f; }
+
+.lx-ws__stage { flex: 1; min-width: 0; }
+.lx-ws__loading { padding: 60px 32px; font-family: var(--font-mono); font-size: 12px; color: var(--text-tertiary); }
+
+/* ── Scrim (mobile drawer backdrop) ── */
+.lx-ws__scrim { display: none; }
+
+/* ── Bottom tab bar (mobile primary nav; hidden on desktop) ── */
+.lx-ws__tabbar { display: none; }
+.lx-ws__tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-quiet); transition: color 150ms; padding: 5px 0; }
+.lx-ws__tab svg { width: 22px; height: 22px; }
+.lx-ws__tab-l { font-family: var(--font-serif); font-size: 11px; letter-spacing: 0.01em; }
+.lx-ws__tab.on { color: var(--text); }
+
+/* ── Responsive: sidebar becomes an off-canvas drawer ── */
+@media (max-width: 960px) {
+  .lx-ws { grid-template-columns: 1fr; }
+  .lx-ws__burger { display: flex; }
+  .lx-ws__side {
+    position: fixed; top: 0; left: 0; height: 100vh; width: 284px;
+    transform: translateX(-100%); transition: transform 220ms ease;
+    box-shadow: var(--shadow-lg, 0 14px 40px rgba(0,0,0,0.2));
+  }
+  .lx-ws--drawer-open .lx-ws__side { transform: translateX(0); }
+  .lx-ws__scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 220ms; z-index: 55; }
+  .lx-ws--drawer-open .lx-ws__scrim { opacity: 1; pointer-events: auto; }
+  .lx-ws__ticker { display: none; }
+
+  /* bottom tab bar takes over as primary nav on mobile */
+  .lx-ws__tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-paper);
+    border-top: 1px solid var(--border);
+  }
+  @supports (backdrop-filter: blur(10px)) {
+    .lx-ws__tabbar { background: color-mix(in srgb, var(--bg-paper) 92%, transparent); backdrop-filter: saturate(140%) blur(12px); }
+  }
+  /* clear the fixed bar so the last panel content stays reachable */
+  .lx-ws__stage { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 620px) {
+  .lx-ws__topbar { padding: 0 14px; gap: 12px; }
+  .lx-ws__tb-h { font-size: 16px; }
+  .lx-ws__tb-toggles { display: none; }
+  .lx-ws__tb-cta { padding: 7px 11px; font-size: 11.5px; }
+}

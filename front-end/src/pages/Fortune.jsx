@@ -67,7 +67,7 @@ function GuaCard({ gua, visible }) {
 
 // ─── Main ───────────────────────────────────────────────────
 
-const Fortune = ({ onNavigate }) => {
+const Fortune = ({ onNavigate, embedded }) => {
   const [gua, setGua] = useState(null);
   const [visible, setVisible] = useState(false);
   const [spinning, setSpinning] = useState(false);
@@ -121,7 +121,7 @@ const Fortune = ({ onNavigate }) => {
 
   return (
     <div className="fortune-wrapper">
-      <TopNav onNavigate={onNavigate} activePage="fortune" />
+      {!embedded && <TopNav onNavigate={onNavigate} activePage="fortune" />}
       <div className="fortune-page">
         <p className="fortune-eyebrow">每日一卦 · 交易玄机</p>
 

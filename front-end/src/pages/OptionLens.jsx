@@ -347,7 +347,7 @@ function Switcher({ cardBy, sym, onPick, onMove }) {
   );
 }
 
-const OptionLens = () => {
+const OptionLens = ({ embedded } = {}) => {
   const [view, setView] = useState('focus');      // focus 单股聚焦（主页）| board 全部榜单（次级）
   const [sym, setSym] = useState(SYMS[0]);
   const [tab, setTab] = useState('overview');
@@ -417,7 +417,7 @@ const OptionLens = () => {
 
   return (
     <>
-      <TopNav />
+      {!embedded && <TopNav />}
       <div className="olp">
         {/* header */}
         <header className="dt-head">

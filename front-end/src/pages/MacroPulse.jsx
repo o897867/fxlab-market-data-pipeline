@@ -426,7 +426,7 @@ function Queue({ queue, t }) {
   );
 }
 
-const MacroPulse = () => {
+const MacroPulse = ({ embedded } = {}) => {
   const { currentLanguage } = useLanguage();
   const lang = currentLanguage === 'zh-CN' ? 'cn' : 'en';
   const t = I18N[lang];
@@ -452,7 +452,7 @@ const MacroPulse = () => {
 
   return (
     <>
-      <TopNav />
+      {!embedded && <TopNav />}
       <div className="mp">
         <div className="mp-wrap">
           <header className="mp-mast">

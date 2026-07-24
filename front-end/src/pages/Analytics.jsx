@@ -571,7 +571,7 @@ function NewsTab({ isChinese }) {
  * Main component
  * ═══════════════════════════════════════════════════════════════════ */
 
-export default function Analytics({ onNavigate }) {
+export default function Analytics({ onNavigate, embedded }) {
   const { currentLanguage } = useLanguage();
   const isChinese = currentLanguage === 'zh-CN';
 
@@ -602,7 +602,7 @@ export default function Analytics({ onNavigate }) {
 
   return (
     <>
-      <TopNav onNavigate={onNavigate} activePage="analytics" />
+      {!embedded && <TopNav onNavigate={onNavigate} activePage="analytics" />}
 
       <div className="an-col">
         {/* ── Masthead ── */}
