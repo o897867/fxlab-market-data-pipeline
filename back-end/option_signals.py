@@ -190,12 +190,17 @@ def _walls(sym: str, trade_date: str, spot: float, expiry: date) -> dict:
 SPOT_TOL = 0.15      # 期权快照现价 vs 正股真实收盘偏离超过此 → 判快照不可信,弃期权行
 
 
+# 期权快照 keyed 的股票代码 ≠ 异动 watchlist 代码时的别名(同公司不同 share class,
+# 期权行为近乎一致,用作代理并在此登记)。GOOGL(A 类,异动盯)↔ GOOG(C 类,有快照)。
+_ALIAS = {"GOOGL": "GOOG"}
+
+
 def compute(symbol: str, trade_date: str, ref_price: float | None = None) -> dict:
     """给 (symbol, trade_date) 出三个期权信号 + 一句诚实措辞。
     无快照/期货标的 → {available: False}(brief 直接跳过,非致命)。
     ref_price:正股当日真实收盘(来自 price_bars)。给了就交叉核对——期权快照的
     underlying 偶有错标(如某 MU 快照 spot=$975),与真实价背离即弃句,防脏数据进日报。"""
-    sym = symbol.split(":")[-1]
+    sym = _ALIAS.get(symbol.split(":")[-1], symbol.split(":")[-1])
     out = {"available": False, "symbol": sym, "trade_date": trade_date}
 
     ev = _atm_iv(sym, trade_date)
