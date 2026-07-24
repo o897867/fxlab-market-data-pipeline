@@ -1185,7 +1185,10 @@ class XAUDataManager:
 # 如果直接运行此文件，执行测试
 if __name__ == "__main__":
     async def test():
-        bearer_token = "eyJhbGciOiJIUzI1NiJ9.eyJ1dWlkIjoic3V5aW5nY2luQGdtYWlsLmNvbSIsInBsYW4iOiJ1bHRyYSIsIm5ld3NmZWVkX2VuYWJsZWQiOnRydWUsIndlYnNvY2tldF9zeW1ib2xzIjo1LCJ3ZWJzb2NrZXRfY29ubmVjdGlvbnMiOjF9.6aA_ND-9NmZI2-8mILRJeZDLt9Y6skrtsNbzP0FeQVI"
+        import os
+        from dotenv import load_dotenv
+        load_dotenv()
+        bearer_token = os.getenv("INSIGHTSENTRY_TOKEN", "")
 
         fetcher = InsightSentryXAUDataFetcher(bearer_token=bearer_token)
         await fetcher.initialize_with_dp_backfill(max_dp=2000)

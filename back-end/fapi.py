@@ -5,6 +5,7 @@ ShopBack CFD Trading Platform - 核心应用
 """
 
 import logging
+import os
 import uvicorn
 import asyncio
 import time
@@ -95,8 +96,8 @@ async def lifespan(app: FastAPI):
             except Exception as e:
                 logger.error(f"❌ ETH 数据服务初始化失败: {e}")
 
-        # InsightSentry Bearer Token（XAU 与 MacroPulse 轮询共用）
-        bearer_token = "eyJhbGciOiJIUzI1NiJ9.eyJ1dWlkIjoic3V5aW5nY2luQGdtYWlsLmNvbSIsInBsYW4iOiJ1bHRyYSIsIm5ld3NmZWVkX2VuYWJsZWQiOnRydWUsIndlYnNvY2tldF9zeW1ib2xzIjo1LCJ3ZWJzb2NrZXRfY29ubmVjdGlvbnMiOjF9.6aA_ND-9NmZI2-8mILRJeZDLt9Y6skrtsNbzP0FeQVI"
+        # InsightSentry Bearer Token（XAU 与 MacroPulse 轮询共用）；只从 .env 读，不内联
+        bearer_token = os.getenv("INSIGHTSENTRY_TOKEN", "")
 
         # Initialize XAU data manager（XAUUSD 已从源头暂停）
         if XAU_DATA_ENABLED:
@@ -130,10 +131,8 @@ async def lifespan(app: FastAPI):
             try:
                 from insightsentry_news import NewsWebSocketClient
                 from routers.news_router import broadcast_news_to_clients
-                import os
-
-                # InsightSentry API Key (same as XAU)
-                insightsentry_key = "eyJhbGciOiJIUzI1NiJ9.eyJ1dWlkIjoic3V5aW5nY2luQGdtYWlsLmNvbSIsInBsYW4iOiJ1bHRyYSIsIm5ld3NmZWVkX2VuYWJsZWQiOnRydWUsIndlYnNvY2tldF9zeW1ib2xzIjo1LCJ3ZWJzb2NrZXRfY29ubmVjdGlvbnMiOjF9.6aA_ND-9NmZI2-8mILRJeZDLt9Y6skrtsNbzP0FeQVI"
+                # InsightSentry API Key (same as XAU)；只从 .env 读，不内联
+                insightsentry_key = os.getenv("INSIGHTSENTRY_TOKEN", "")
                 # 新闻摘要已迁移至 DeepSeek（NEWS_LLM_KEY_ENV 可改回 OPENAI_API_KEY，
                 # 需与 insightsentry_news.py 顶部的 NEWS_LLM_BASE_URL/MODEL 配套切换）
                 llm_key_env = os.environ.get("NEWS_LLM_KEY_ENV", "DEEPSEEK_API_KEY")

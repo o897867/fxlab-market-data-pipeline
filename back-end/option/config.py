@@ -7,11 +7,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 IS_BASE_URL = "https://api.insightsentry.com/v3"
-# InsightSentry Bearer Token：优先环境变量，回退到仓库既用的 ultra key（与 XAU/news 同一把）。
-IS_TOKEN = os.getenv("INSIGHTSENTRY_TOKEN", (
-    "eyJhbGciOiJIUzI1NiJ9.eyJ1dWlkIjoic3V5aW5nY2luQGdtYWlsLmNvbSIsInBsYW4iOiJ1bHRyYS"
-    "IsIm5ld3NmZWVkX2VuYWJsZWQiOnRydWUsIndlYnNvY2tldF9zeW1ib2xzIjo1LCJ3ZWJzb2NrZXRfY29"
-    "ubmVjdGlvbnMiOjF9.6aA_ND-9NmZI2-8mILRJeZDLt9Y6skrtsNbzP0FeQVI"))
+# InsightSentry Bearer Token：只从环境变量读（back-end/.env），不内联到源码。
+IS_TOKEN = os.getenv("INSIGHTSENTRY_TOKEN", "")
 
 REQUEST_TIMEOUT = int(os.getenv("OPTION_REQUEST_TIMEOUT", "30"))
 

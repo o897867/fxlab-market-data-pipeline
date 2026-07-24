@@ -22,9 +22,7 @@ import sys
 from macropulse import config
 from macropulse.attribution import macro_events, fred_source, calendar_source, backtest
 
-_IS_TOKEN = ("eyJhbGciOiJIUzI1NiJ9.eyJ1dWlkIjoic3V5aW5nY2luQGdtYWlsLmNvbSIsInBsYW4i"
-             "OiJ1bHRyYSIsIm5ld3NmZWVkX2VuYWJsZWQiOnRydWUsIndlYnNvY2tldF9zeW1ib2xzIjo1"
-             "LCJ3ZWJzb2NrZXRfY29ubmVjdGlvbnMiOjF9.6aA_ND-9NmZI2-8mILRJeZDLt9Y6skrtsNbzP0FeQVI")
+_IS_TOKEN = ""  # 只从环境变量读 INSIGHTSENTRY_TOKEN，不内联
 
 
 def _conn():
