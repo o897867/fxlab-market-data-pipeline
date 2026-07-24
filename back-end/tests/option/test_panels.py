@@ -46,10 +46,12 @@ def _db(tmp_path, monkeypatch):
         ('NASDAQ:MU', DATE '2026-07-17', 1200.0, 1213.6, 0.06, 0.536, 0.536, 0.464),
         ('NASDAQ:MU', DATE '2026-07-17', 1300.0, 1213.6, 0.06, 0.410, 0.410, 0.590))
         t(underlying_code, expiration, strike, spot, t_years, call_delta, prob_above, prob_below)""")
+    # 墙列全行重复同一 (标的,到期) 值：看涨墙=现价上方 call OI 最大处(1300)，看跌墙=下方 put OI 最大处(1000)
     con.execute("""CREATE TABLE main_marts.mart_strike_distribution AS SELECT * FROM (VALUES
-        ('NASDAQ:MU', DATE '2026-07-17', 1200.0, 1213.6, 7617, 1004, 8621, 1, true, 1050.0, 0.41),
-        ('NASDAQ:MU', DATE '2026-07-17', 1000.0, 1213.6, 200, 9054, 9254, 2, true, 1050.0, 0.41))
-        t(underlying_code, expiration, strike, spot, call_oi, put_oi, total_oi, oi_rank, is_wall, max_pain_strike, pc_ratio)""")
+        ('NASDAQ:MU', DATE '2026-07-17', 1300.0, 1213.6, 6000, 500, 6500, 2, true, 1050.0, 0.41, 1300.0, 6000, 1000.0, 9054),
+        ('NASDAQ:MU', DATE '2026-07-17', 1200.0, 1213.6, 7617, 1004, 8621, 1, true, 1050.0, 0.41, 1300.0, 6000, 1000.0, 9054),
+        ('NASDAQ:MU', DATE '2026-07-17', 1000.0, 1213.6, 200, 9054, 9254, 3, true, 1050.0, 0.41, 1300.0, 6000, 1000.0, 9054))
+        t(underlying_code, expiration, strike, spot, call_oi, put_oi, total_oi, oi_rank, is_wall, max_pain_strike, pc_ratio, call_wall_strike, call_wall_oi, put_wall_strike, put_wall_oi)""")
     con.close()
     monkeypatch.setattr(config, "DUCKDB_PATH", path)
     monkeypatch.setattr(panels.config, "DUCKDB_PATH", path)
@@ -72,9 +74,19 @@ def test_probability_panel_interpolates(_db):
 def test_distribution_panel_walls(_db):
     r = panels.distribution("NASDAQ:MU", expiry="2026-07-17")
     assert r["max_pain"] == 1050.0 and r["pc_ratio"] == 0.41
-    assert "1200" in r["headline"]  # 看涨墙
+    # 看涨墙=现价上方 call OI 最大处(1300,阻力)；看跌墙=现价下方 put OI 最大处(1000,支撑)
+    assert r["call_wall"]["strike"] == 1300.0 and r["call_wall"]["oi"] == 6000
+    assert r["put_wall"]["strike"] == 1000.0 and r["put_wall"]["oi"] == 9054
+    assert r["call_wall"]["dist_pct"] > 0 and r["put_wall"]["dist_pct"] < 0   # 上方为正/下方为负
+    assert "1300" in r["headline"] and "1000" in r["headline"]
     sides = {s["strike"]: s["side"] for s in r["strikes"]}
     assert sides[1200.0] == "call" and sides[1000.0] == "put"
+
+
+def test_wall_helper():
+    w = panels._wall(150.0, 9660, 144.69)
+    assert w["strike"] == 150.0 and w["oi"] == 9660 and w["dist_pct"] > 0
+    assert panels._wall(None, None, 144.69) is None   # 该侧无行权价 → 无墙
 
 
 def test_unavailable_symbol(_db):

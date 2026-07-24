@@ -125,3 +125,7 @@ back-end/data/sofr_history/
 
 # OptionLens 快照数据（往后攒，本地/S3）
 back-end/option/data/
+
+# db backups & tool markers
+*.db.bak*
+.codex

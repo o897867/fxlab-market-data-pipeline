@@ -34,6 +34,13 @@ NEWS_LLM_MODEL = os.getenv("NEWS_LLM_MODEL", "deepseek-v4-flash")
 # 否则 finish_reason=length 且正文为空（切回 gpt-4.1-mini 时 250 就够）
 NEWS_LLM_MAX_TOKENS = int(os.getenv("NEWS_LLM_MAX_TOKENS", "2048"))
 
+# 新闻过滤词外置配置：改这个 JSON 文件即可热更新，无需重启服务。
+# WS 客户端按文件 mtime 每隔 NEWS_FILTER_RELOAD_INTERVAL 秒检查一次并自动重载。
+FILTER_CONFIG_PATH = os.getenv(
+    "NEWS_FILTER_CONFIG",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "news_filters.json"))
+FILTER_RELOAD_INTERVAL = float(os.getenv("NEWS_FILTER_RELOAD_INTERVAL", "5"))
+
 
 class NewsWebSocketClient:
     """
@@ -88,8 +95,9 @@ class NewsWebSocketClient:
         self.error_log_interval = 60
         self.consecutive_errors = 0
 
-        # 新闻过滤配置：仅处理与以下主题相关的新闻，减少 OpenAI 调用
-        # 收紧了通用货币/宽泛关键词，降低误触发概率
+        # 新闻过滤配置（兜底默认值）：仅处理与以下主题相关的新闻，减少 OpenAI 调用。
+        # ⚠️ 运行时的真实过滤词由 news_filters.json 提供并可热更新（见 __init__ 末尾的
+        #    self._load_filters()）；下面这份硬编码列表仅在 JSON 文件缺失/损坏时兜底。
         self.symbol_filters = {
             # 股票
             "NVDA", "AMD", "RXRX", "GOOGL", "GOOG", "META", "TSM", "TSMC",
@@ -216,6 +224,12 @@ class NewsWebSocketClient:
         ]
         self.currency_kw_regexes = self._build_keyword_regexes(self.currency_keywords)
         self.currency_ctx_regexes = self._build_keyword_regexes(self.currency_context_keywords)
+
+        # 过滤词热更新：优先从 news_filters.json 加载真实过滤词（覆盖上面的兜底值）。
+        self._filters_path = FILTER_CONFIG_PATH
+        self._filters_mtime = 0.0
+        self._filters_last_check = 0.0
+        self._load_filters()
 
         # 初始化数据库
         self.init_database()
@@ -385,6 +399,64 @@ class NewsWebSocketClient:
                 regexes.append(re.compile(rf"\b{re.escape(kw_strip)}\b", re.IGNORECASE))
         return regexes
 
+    def _load_filters(self) -> bool:
+        """从 news_filters.json 加载过滤词，覆盖硬编码兜底值。
+
+        文件不存在 → 保留兜底值（返回 False）；文件损坏 → 记录错误并沿用当前值。
+        任一字段缺失/类型不对则跳过该字段，其余照常生效。
+        """
+        path = getattr(self, "_filters_path", FILTER_CONFIG_PATH)
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            logger.warning(f"⚠️ 过滤词配置 {path} 不存在，使用内置兜底过滤词")
+            return False
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+        except (OSError, json.JSONDecodeError) as e:
+            logger.error(f"❌ 过滤词配置解析失败，沿用当前过滤词: {e}")
+            return False
+
+        sym = cfg.get("symbol_filters")
+        if isinstance(sym, list):
+            self.symbol_filters = {str(s).upper() for s in sym if s}
+
+        kw = cfg.get("keyword_filters")
+        if isinstance(kw, list):
+            self.keyword_filters = [str(k) for k in kw if k]
+            self.keyword_regexes = self._build_keyword_regexes(self.keyword_filters)
+
+        cur_kw = cfg.get("currency_keywords")
+        if isinstance(cur_kw, list):
+            self.currency_keywords = [str(k) for k in cur_kw if k]
+            self.currency_kw_regexes = self._build_keyword_regexes(self.currency_keywords)
+
+        cur_ctx = cfg.get("currency_context_keywords")
+        if isinstance(cur_ctx, list):
+            self.currency_context_keywords = [str(k) for k in cur_ctx if k]
+            self.currency_ctx_regexes = self._build_keyword_regexes(self.currency_context_keywords)
+
+        self._filters_mtime = mtime
+        logger.info(
+            f"✅ 已加载新闻过滤词: {len(self.symbol_filters)} symbols / "
+            f"{len(self.keyword_filters)} keywords (from {os.path.basename(path)})")
+        return True
+
+    def _maybe_reload_filters(self):
+        """按文件 mtime 热重载过滤词；为省开销，最多每 FILTER_RELOAD_INTERVAL 秒 stat 一次。"""
+        now = time.time()
+        if now - getattr(self, "_filters_last_check", 0.0) < FILTER_RELOAD_INTERVAL:
+            return
+        self._filters_last_check = now
+        try:
+            mtime = os.path.getmtime(self._filters_path)
+        except OSError:
+            return
+        if mtime != self._filters_mtime:
+            logger.info("♻️ 检测到 news_filters.json 变更，热重载过滤词…")
+            self._load_filters()
+
     def _normalize_symbols(self, symbols) -> List[str]:
         """将 symbols/tickers 统一为大写列表"""
         if isinstance(symbols, list):
@@ -420,10 +492,15 @@ class NewsWebSocketClient:
         - 货币类需同时出现币种和上下文（汇率/外汇/走强/走弱/加息/降息等）
         """
         try:
-            # 符号匹配
+            # 过滤词热更新检查（按文件 mtime，节流）
+            self._maybe_reload_filters()
+
+            # 符号匹配：feed 给的是带交易所前缀的代码（如 NASDAQ:AAPL），
+            # 同时按「原样」和「剥离前缀后的裸代码」两种形式比对 symbol_filters。
             symbols = news_item.get('symbols') or news_item.get('tickers') or []
             symbol_list = self._normalize_symbols(symbols)
-            if self.symbol_filters.intersection(set(symbol_list)):
+            bare_symbols = {s.split(":")[-1] for s in symbol_list}
+            if self.symbol_filters & (set(symbol_list) | bare_symbols):
                 return True
 
             # 关键字匹配
@@ -853,37 +930,32 @@ Respond ONLY with JSON:
             logger.error(f"❌ Error saving title-only news: {e}")
 
     async def handle_news_message(self, data: dict):
-        """处理新闻消息"""
+        """处理新闻消息。
+
+        只保留命中关注标的/关键词（should_process）的新闻，落库并送 LLM 总结。
+        未命中的新闻直接丢弃，不再写 title-only 行——避免 DB 无限膨胀
+        （历史上 ~75% 的行都是这类不相关的仅标题记录）。
+        """
         try:
-            # InsightSentry 可能发送单条新闻或数组
+            # 统一成待处理的新闻列表
             if isinstance(data, list):
-                for news_item in data:
-                    if self.should_process(news_item):
-                        await self.save_news_to_db(news_item)
-                    else:
-                        await self.save_title_only(news_item)
+                news_items = data
             elif isinstance(data, dict):
-                # 检查是否是新闻项
                 if 'title' in data or 'headline' in data:
-                    if self.should_process(data):
-                        await self.save_news_to_db(data)
-                    else:
-                        await self.save_title_only(data)
-                # 或者是包含新闻数组的对象
+                    news_items = [data]
                 elif 'news' in data:
                     news_items = data.get('news', [])
-                    for news_item in news_items:
-                        if self.should_process(news_item):
-                            await self.save_news_to_db(news_item)
-                        else:
-                            await self.save_title_only(news_item)
                 elif 'items' in data:
                     news_items = data.get('items', [])
-                    for news_item in news_items:
-                        if self.should_process(news_item):
-                            await self.save_news_to_db(news_item)
-                        else:
-                            await self.save_title_only(news_item)
+                else:
+                    news_items = []
+            else:
+                news_items = []
+
+            for news_item in news_items:
+                if self.should_process(news_item):
+                    await self.save_news_to_db(news_item)
+                # 未命中关注标的 → 直接丢弃，不落库
 
         except Exception as e:
             logger.error(f"❌ Error handling news message: {e}")
