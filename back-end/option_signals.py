@@ -273,39 +273,53 @@ def compute(symbol: str, trade_date: str, ref_price: float | None = None) -> dic
 
 
 _EXPECT_CN = {"surprise": "意外", "anticipated": "已预期", "neutral": "中性"}
+# 「紧张度」= 隐含波动率(IV)的大白话:期权市场对这票有多紧张。分位数换算成 0–100
+# 的直觉分,并落成「有没有防备」的判断句——避免「第X分位」这种读者看不懂的行话。
+_BRACED = {
+    "anticipated": "异动前市场已有防备",
+    "surprise": "异动前市场没设防·属意外",
+    "neutral": "异动前市场半信半疑",
+}
 
 
 def _phrase(s: dict) -> tuple[str | None, bool, list[str]]:
-    """把信号拼成一句中文(纯描述已发生的事)。再用 forward 扫描器兜底。"""
+    """把信号拼成一句大白话(纯描述已发生的事)。再用 forward 扫描器兜底。"""
     parts = []
-    iv_seg = f"异动日IV {s['atm_iv']*100:.0f}%·第{s['iv_pctile']:.0f}分位"
-    if s.get("pre_pctile") is not None:
-        iv_seg += f"(事前第{s['pre_pctile']:.0f}分位={_EXPECT_CN.get(s['expectation'], '中性')})"
-    parts.append(iv_seg)
 
+    # ① 意外/已预期(主判断):事前一日的「紧张度」在近期高还是低
+    y = s.get("pre_pctile")
+    braced = _BRACED.get(s.get("expectation"))
+    if braced and y is not None:
+        parts.append(f"{braced}(紧张度 {y:.0f}/100)")
+    elif y is not None:
+        parts.append(f"异动前紧张度 {y:.0f}/100")
+
+    # ② 事件后紧张度是否回落(不确定性出清的指纹)
     if s["iv_crush_pending"]:
-        parts.append("IV crush 待观察")
+        parts.append("事件后能否松口气·待次日")
     elif s["iv_crush"] is not None:
-        c = s["iv_crush"] * 100
-        parts.append(f"事后IV回落{c:.1f}pt" if c >= 0 else f"事后IV反升{abs(c):.1f}pt")
+        base = s.get("atm_iv") or 0
+        rel = (s["iv_crush"] / base * 100) if base else 0
+        if s["iv_crush"] >= 0:
+            parts.append(f"事件后紧张度回落约{rel:.0f}%(不确定性出清)")
+        else:
+            parts.append("事件后紧张度不降反升")
 
+    # ③ 有没有跌穿/突破关键押注位(买保护支撑 / 赌涨阻力)
     cw, pw = s.get("call_wall"), s.get("put_wall")
-    if cw or pw:
+    if s["wall_breach"] == "up" and cw:
+        parts.append(f"向上突破 ${cw['strike']:.0f} 赌涨阻力")
+    elif s["wall_breach"] == "down" and pw:
+        parts.append(f"向下跌穿 ${pw['strike']:.0f} 买保护支撑")
+    elif cw or pw:
         segs = []
         if cw:
-            segs.append(f"${cw['strike']:.0f}↑")
+            segs.append(f"赌涨阻力 ${cw['strike']:.0f}")
         if pw:
-            segs.append(f"${pw['strike']:.0f}↓")
-        wseg = "OI墙 " + "/".join(segs)
-        if s["wall_breach"] == "up":
-            wseg += "(已突破上墙)"
-        elif s["wall_breach"] == "down":
-            wseg += "(已跌破下墙)"
-        else:
-            wseg += "(未破墙)"
-        parts.append(wseg)
+            segs.append(f"买保护支撑 ${pw['strike']:.0f}")
+        parts.append("未破关键位(" + " / ".join(segs) + ")")
 
-    phrase = " · ".join(parts) + f"  〔n={s['n_history']}〕"
+    phrase = " · ".join(parts) + f"  〔样本{s['n_history']}天〕"
 
     # forward 兜底:attribution 的通用扫描 + 期权专属扫描
     try:
