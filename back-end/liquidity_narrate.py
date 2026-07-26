@@ -84,6 +84,14 @@ _SYSTEM = (
 )
 
 
+def headline_weekly(w: dict) -> str:
+    """结论先行(确定性,非 LLM):手机上一眼看完的一行。"""
+    h = f"{w['stance']} · 净流动性 {w['net_liquidity']:.0f} 十亿美元(近一年 {w['pctile_1y']:.0f} 分位)"
+    if w.get("trend"):
+        h += f" · 4周{w['trend']}"
+    return h
+
+
 def _facts_weekly(w: dict) -> str:
     """把周频结论压成已带单位的事实行,喂给 DeepSeek(单位固定,杜绝换算误标)。"""
     lines = [
