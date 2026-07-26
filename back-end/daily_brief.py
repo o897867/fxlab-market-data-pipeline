@@ -19,6 +19,7 @@ import traceback
 from pathlib import Path
 
 import collect_price
+import collect_liquidity
 import anomaly
 import news_link
 import attribution
@@ -204,6 +205,12 @@ def _log_cost(date: str) -> dict:
 def main():
     try:
         collect_price.collect("incremental", collect_price.WATCHLIST)
+        # 流动性数据先落库(FRED 10 series + NY Fed SRF),供解读层/推送用;失败不拖垮日报
+        try:
+            lq = collect_liquidity.collect("incremental")
+            print(f"[daily_brief] liquidity: weekly {lq['weekly']} · corridor {lq['corridor']} · srf {lq['srf']}")
+        except Exception as e:  # noqa: BLE001
+            notify.send_alert(f"collect_liquidity 失败(不阻塞日报): {type(e).__name__}: {e}")
         date = latest_trade_date()
         if not date:
             notify.send_alert("price_bars 无数据,无法生成日报")
