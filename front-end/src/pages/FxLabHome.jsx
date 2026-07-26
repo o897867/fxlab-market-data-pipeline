@@ -17,6 +17,22 @@ const PICKER = [
   { key: 'weekly-mindmap', cn: '每周周报', en: 'Weekly report', color: 'var(--a-week)' },
 ];
 
+/* 顶栏「产品」下拉 —— 四个数据面板 */
+const PRODUCTS = [
+  { key: 'news', cn: '实时新闻', en: 'Real-time news', color: 'var(--a-news)', dcn: 'AI 摘要，一句话读懂要闻', den: 'AI-summarized headlines' },
+  { key: 'analytics', cn: '数据分析', en: 'Analytics', color: 'var(--a-data)', dcn: '价格·波动·板块热图', den: 'Price · vol · sector heat' },
+  { key: 'option-lens', cn: '期权透镜', en: 'Options Lens', color: 'var(--a-opt)', dcn: '零术语看懂市场押注', den: 'Where the money is, no jargon' },
+  { key: 'liquidity', cn: '流动性浮标', en: 'Liquidity', color: 'var(--a-macro)', dcn: '美联储在放水还是抽水', den: 'Fed adding or draining' },
+];
+
+/* 板块涨跌 → 热图色阶(与 fx-heat 的 hg4…hr3 一致) */
+const heatCls = pct => {
+  if (pct == null) return 'hn0';
+  if (pct >= 1.5) return 'hg4'; if (pct >= 1.0) return 'hg3'; if (pct >= 0.5) return 'hg2'; if (pct >= 0.05) return 'hg1';
+  if (pct > -0.05) return 'hn0'; if (pct >= -0.5) return 'hr1'; if (pct >= -1.0) return 'hr2'; return 'hr3';
+};
+const fmtPct = p => (p == null ? '—' : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(2)}%`);
+
 const CHECK = (
   <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6"><path d="M5 12l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
@@ -26,16 +42,19 @@ const FxLabHome = ({ onNavigate }) => {
   const cn = currentLanguage === 'zh-CN';
   const [ucTab, setUcTab] = useState(0);
   const [news, setNews] = useState(null);
+  const [sectors, setSectors] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch(`${API}/api/news/latest?limit=3`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled && data?.news) setNews(data.news.slice(0, 3));
+        if (res.ok) { const data = await res.json(); if (!cancelled && data?.news) setNews(data.news.slice(0, 3)); }
       } catch { /* mini-list falls back to sample copy */ }
+      try {
+        const res = await fetch(`${API}/api/market/sectors`);
+        if (res.ok) { const data = await res.json(); if (!cancelled && data?.sectors) setSectors(data.sectors); }
+      } catch { /* heat grid falls back to sample */ }
     })();
     return () => { cancelled = true; };
   }, []);
@@ -63,6 +82,13 @@ const FxLabHome = ({ onNavigate }) => {
       { tm: '13:08', src: 'Reuters', ti: T('比特币再破 11 万，ETF 净流入 8.2 亿', 'Bitcoin tops $110k, ETF inflow $820M'), badge: T('利好', 'Bull'), cls: 'badge--up' },
       { tm: '09:14', src: 'CNBC', ti: T('黄金突破 2,480 美元，创历史新高', 'Gold breaks $2,480, record high'), badge: T('利好', 'Bull'), cls: 'badge--up' },
     ];
+
+  const sampleSectors = [
+    { short: 'XLK', change_pct: 1.82 }, { short: 'XLC', change_pct: 1.14 }, { short: 'XLY', change_pct: 0.58 },
+    { short: 'XLF', change_pct: 0.22 }, { short: 'XLI', change_pct: 0.04 }, { short: 'XLV', change_pct: -0.31 },
+    { short: 'XLP', change_pct: -0.64 }, { short: 'XLU', change_pct: -1.40 }, { short: 'XLRE', change_pct: -2.08 },
+  ];
+  const heatData = (sectors && sectors.length ? sectors : sampleSectors).slice(0, 9);
 
   const features = [
     {
@@ -92,15 +118,11 @@ const FxLabHome = ({ onNavigate }) => {
       vis: (
         <div className="fx-fvis__body">
           <div className="fx-heat">
-            <div className="hc hc--xl hg4"><s>XLK</s><d>+1.82%</d></div>
-            <div className="hc hg3"><s>XLC</s><d>+1.14%</d></div>
-            <div className="hc hg2"><s>XLY</s><d>+0.58%</d></div>
-            <div className="hc hg1"><s>XLF</s><d>+0.22%</d></div>
-            <div className="hc hn0"><s>XLI</s><d>+0.04%</d></div>
-            <div className="hc hr1"><s>XLV</s><d>−0.31%</d></div>
-            <div className="hc hr2"><s>XLP</s><d>−0.64%</d></div>
-            <div className="hc hr3"><s>XLRE</s><d>−2.08%</d></div>
-            <div className="hc hr1"><s>XLU</s><d>−1.40%</d></div>
+            {heatData.map((s, i) => (
+              <div className={`hc${i === 0 ? ' hc--xl' : ''} ${heatCls(s.change_pct)}`} key={s.short}>
+                <s>{s.short}</s><d>{fmtPct(s.change_pct)}</d>
+              </div>
+            ))}
           </div>
         </div>
       ),
@@ -153,6 +175,32 @@ const FxLabHome = ({ onNavigate }) => {
 
   const ucTabs = [T('日内交易者', 'Day traders'), T('长线持有', 'Long-term holders'), T('期权新手', 'Options beginners'), T('宏观关注者', 'Macro watchers')];
 
+  /* 每个使用者 → 对应板块缩略(点 tab 切换) */
+  const liqMini = (
+    <div className="fx-fvis__body">
+      <div className="fx-liqmini">
+        <div className="row">
+          <span className="lab">{T('净流动性', 'Net liquidity')}</span>
+          <span className="val">5.917<small>{T('万亿', 'TN')}</small></span>
+          <span className="tag dn">{T('本周抽水', 'Draining')}</span>
+        </div>
+        <svg className="spark" viewBox="0 0 260 64" preserveAspectRatio="none">
+          <polygon points="0,44 26,40 52,46 78,34 104,38 130,28 156,32 182,22 208,30 234,20 260,26 260,64 0,64" fill="var(--a-macro)" opacity="0.1" />
+          <polyline points="0,44 26,40 52,46 78,34 104,38 130,28 156,32 182,22 208,30 234,20 260,26" fill="none" stroke="var(--a-macro)" strokeWidth="1.8" strokeLinejoin="round" />
+          <circle cx="234" cy="20" r="3" fill="var(--a-macro)" />
+        </svg>
+        <div className="rowb"><span>{T('近一年 80 分位', '80th pct · 1yr')}</span><span>SOFR−IORB −1bp · {T('宽松', 'Ample')}</span></div>
+      </div>
+    </div>
+  );
+  const ucThumbs = [
+    { key: 'news', name: T('实时新闻', 'News'), color: 'var(--a-news)', tab: T('实时新闻', 'Newsfeed'), cap: T('盯盘间隙扫一眼，AI 把每条要闻摘成一句话，配情绪标签。', 'A glance between trades — every headline in one AI-summarized line.'), vis: features[0].vis },
+    { key: 'analytics', name: T('数据分析', 'Analytics'), color: 'var(--a-data)', tab: T('板块热图', 'Sector heatmap'), cap: T('板块热图一眼看清今天钱往哪个方向流。', 'The sector heatmap shows where money is flowing today.'), vis: features[1].vis },
+    { key: 'option-lens', name: T('期权透镜', 'Options Lens'), color: 'var(--a-opt)', tab: T('押注分布', 'Bet distribution'), cap: T('不懂期权，也看得懂大家把钱押在哪些价位。', 'No options jargon — just where the money is parked.'), vis: features[2].vis },
+    { key: 'liquidity', name: T('流动性浮标', 'Liquidity'), color: 'var(--a-macro)', tab: T('净流动性', 'Net liquidity'), cap: T('美联储在放水还是抽水、走廊有没有压力，一屏看清。', 'Is the Fed adding or draining, and is the corridor stressed — one screen.'), vis: liqMini },
+  ];
+  const uc = ucThumbs[ucTab];
+
   return (
     <div className="fx">
       {/* ── Nav ── */}
@@ -161,7 +209,17 @@ const FxLabHome = ({ onNavigate }) => {
           <span className="mk">临</span>{T('临象', 'LinXiang')}<span style={{ color: 'var(--t3)' }}>{T('财经', 'Finance')}</span>
         </button>
         <div className="fx-nav-links">
-          <a>{T('产品', 'Products')} ▾</a><a>{T('解决方案', 'Solutions')} ▾</a><a>{T('资源', 'Resources')} ▾</a><a>{T('定价', 'Pricing')}</a>
+          <div className="fx-drop">
+            <button className="fx-drop__trig">{T('产品', 'Products')} <span className="car">▾</span></button>
+            <div className="fx-drop__menu">
+              {PRODUCTS.map(p => (
+                <button className="fx-drop__item" key={p.key} onClick={() => go(p.key)}>
+                  <span className="sw" style={{ background: p.color }} />
+                  <span className="tx"><span className="nm">{cn ? p.cn : p.en}</span><span className="ds">{cn ? p.dcn : p.den}</span></span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <div className="fx-nav-right">
           <ThemeToggle />
@@ -267,6 +325,17 @@ const FxLabHome = ({ onNavigate }) => {
               <button className={`fx-uc-tab${ucTab === i ? ' on' : ''}`} key={i} onClick={() => setUcTab(i)}>{tb}</button>
             ))}
           </div>
+          <div className="fx-uc-panel">
+            <div className="fx-uc-cap">
+              <span className="fx-kick" style={{ color: uc.color }}><span className="sw" style={{ background: uc.color }} />{uc.name}</span>
+              <p>{uc.cap}</p>
+              <button className="fx-flink" style={{ color: uc.color }} onClick={() => go(uc.key)}>{T('进入', 'Open')}{uc.name} →</button>
+            </div>
+            <div className="fx-fvis fx-uc-vis">
+              <div className="fx-fvis__bar"><span className="fx-dot" /><span className="fx-dot" /><span className="fx-dot" /><span className="fx-mock__tab">{uc.tab}</span></div>
+              {uc.vis}
+            </div>
+          </div>
           <div className="fx-stats">
             {stats.map((s, i) => (
               <div className="fx-stat" key={i}><div className="num">{s.num}</div><div className="lab">{s.lab}</div></div>
@@ -296,7 +365,7 @@ const FxLabHome = ({ onNavigate }) => {
         <p>{T('加入 12,000+ 散户，一个工作台读懂市场。', 'Join 12,000+ retail traders — read the market from one workspace.')}</p>
         <div className="fx-capture" style={{ justifyContent: 'center' }}>
           <button className="fx-btn fx-btn--dark" onClick={() => go('option-lens')}>{T('免费开始', 'Get started')} →</button>
-          <a className="fx-btn fx-btn--ghost" href={OPEN_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">{T('立即开户', 'Open account')}</a>
+          <button className="fx-btn fx-btn--ghost" onClick={() => go('liquidity')}>{T('看流动性浮标 →', 'See Liquidity →')}</button>
         </div>
       </section>
 
@@ -307,7 +376,7 @@ const FxLabHome = ({ onNavigate }) => {
             <span className="fx-brand"><span className="mk">临</span>{T('临象', 'LinXiang')}<span style={{ color: 'var(--t3)' }}>{T('财经', 'Finance')}</span></span>
             <p>{T('散户的金融情报台。把市场的噪音，过滤成你能用的信号。', 'A retail intelligence desk — filtering market noise into signal you can use.')}</p>
           </div>
-          <div className="fcol"><h5>{T('产品', 'Product')}</h5><a onClick={() => go('news')}>{T('实时新闻', 'News')}</a><a onClick={() => go('analytics')}>{T('数据分析', 'Analytics')}</a><a onClick={() => go('option-lens')}>{T('期权透镜', 'Options Lens')}</a><a onClick={() => go('macro-pulse')}>MacroPulse</a></div>
+          <div className="fcol"><h5>{T('产品', 'Product')}</h5><a onClick={() => go('news')}>{T('实时新闻', 'News')}</a><a onClick={() => go('analytics')}>{T('数据分析', 'Analytics')}</a><a onClick={() => go('option-lens')}>{T('期权透镜', 'Options Lens')}</a><a onClick={() => go('liquidity')}>{T('流动性浮标', 'Liquidity')}</a><a onClick={() => go('macro-pulse')}>MacroPulse</a></div>
           <div className="fcol"><h5>{T('资源', 'Resources')}</h5><a onClick={() => go('fortune')}>{T('每日一卦', 'Daily fortune')}</a><a onClick={() => go('weekly-mindmap')}>{T('每周周报', 'Weekly report')}</a><a>{T('使用指南', 'Guide')}</a><a>{T('API 文档', 'API docs')}</a></div>
           <div className="fcol"><h5>{T('公司', 'Company')}</h5><a>{T('关于我们', 'About')}</a><a>{T('定价', 'Pricing')}</a><a>{T('联系我们', 'Contact')}</a></div>
           <div className="fcol"><h5>{T('法务', 'Legal')}</h5><a>{T('隐私政策', 'Privacy')}</a><a>{T('使用条款', 'Terms')}</a><a>{T('风险提示', 'Risk')}</a></div>

@@ -189,3 +189,34 @@
   .fx-stats, .fx-tgrid, .fx-foot { grid-template-columns: 1fr; }
   .fx-final h2 { font-size: 30px; }
 }
+
+/* ── 顶栏「产品」下拉 ── */
+.fx-drop { position: relative; }
+.fx-drop__trig { font: inherit; color: inherit; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 8px 0; }
+.fx-drop__trig .car { font-size: 10px; color: var(--t3); transition: transform 160ms; }
+.fx-drop:hover .fx-drop__trig .car { transform: rotate(180deg); }
+.fx-drop__menu { position: absolute; top: 100%; left: -14px; min-width: 268px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 50px -24px rgba(20,22,30,0.35); padding: 8px; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 160ms, transform 160ms, visibility 160ms; z-index: 60; }
+.fx-drop:hover .fx-drop__menu { opacity: 1; visibility: visible; transform: translateY(0); }
+.fx-drop__item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 10px; background: none; border: none; cursor: pointer; color: inherit; font: inherit; transition: background 140ms; }
+.fx-drop__item:hover { background: var(--soft); }
+.fx-drop__item .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.fx-drop__item .tx { display: flex; flex-direction: column; line-height: 1.3; }
+.fx-drop__item .nm { font-size: 14px; font-weight: 500; }
+.fx-drop__item .ds { font-size: 11.5px; color: var(--t3); margin-top: 1px; }
+
+/* ── 使用者场景缩略 ── */
+.fx-uc-panel { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 30px; align-items: center; margin: 26px 0 10px; }
+.fx-uc-cap p { font-size: 15px; line-height: 1.7; color: var(--t2); margin: 4px 0 16px; }
+
+/* 流动性缩略图 */
+.fx-liqmini { display: flex; flex-direction: column; gap: 12px; }
+.fx-liqmini .row { display: flex; align-items: baseline; gap: 10px; }
+.fx-liqmini .lab { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--t3); text-transform: uppercase; }
+.fx-liqmini .val { font-family: var(--mono); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+.fx-liqmini .val small { font-size: 13px; font-weight: 500; color: var(--t3); margin-left: 4px; }
+.fx-liqmini .tag { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 999px; }
+.fx-liqmini .tag.dn { color: var(--dn); background: color-mix(in srgb, var(--dn) 13%, transparent); }
+.fx-liqmini .spark { width: 100%; height: 64px; display: block; }
+.fx-liqmini .rowb { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--t3); }
+
+@media (max-width: 1000px) { .fx-uc-panel { grid-template-columns: 1fr; } }

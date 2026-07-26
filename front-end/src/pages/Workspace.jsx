@@ -8,6 +8,7 @@ const OptionLens = lazy(() => import('./OptionLens.jsx'));
 const Analytics = lazy(() => import('./Analytics.jsx'));
 const News = lazy(() => import('./News.jsx'));
 const MacroPulse = lazy(() => import('./MacroPulse.jsx'));
+const Liquidity = lazy(() => import('./Liquidity.jsx'));
 const Fortune = lazy(() => import('./Fortune.jsx'));
 
 const OPEN_ACCOUNT_URL = 'https://portal.cnfxhero.com/register?node=MjE4MzQw&language=zh-Hans';
@@ -38,6 +39,12 @@ const PANELS = [
     icon: (<><path d="M3 12h4l2 6 4-14 2 8h6" /></>),
     eyebrow: { cn: '宏观脉搏 · MACROPULSE', en: 'MACROPULSE' },
     title: { cn: '措辞会变，市场会验证', en: 'Wording changes, the market verifies' },
+  },
+  {
+    key: 'liquidity', cn: '流动性浮标', en: 'Liquidity', tab: { cn: '流动', en: 'Flow' },
+    icon: (<><path d="M3 8c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0" /><path d="M3 13c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0" /><path d="M3 18c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0" /></>),
+    eyebrow: { cn: '流动性浮标 · FED LIQUIDITY', en: 'FED LIQUIDITY' },
+    title: { cn: '美联储在放水，还是抽水', en: 'Is the Fed adding or draining' },
   },
   {
     key: 'fortune', cn: '每日一卦', en: 'Fortune',
@@ -117,6 +124,7 @@ const Workspace = ({ active, onNavigate }) => {
       case 'analytics': return <Analytics onNavigate={onNavigate} embedded />;
       case 'news': return <News onNavigate={onNavigate} embedded />;
       case 'macro-pulse': return <MacroPulse embedded />;
+      case 'liquidity': return <Liquidity embedded />;
       case 'fortune': return <Fortune onNavigate={onNavigate} embedded />;
       case 'option-lens':
       default: return <OptionLens embedded />;
@@ -232,7 +240,7 @@ const Workspace = ({ active, onNavigate }) => {
 
       {/* ── Bottom tab bar (mobile primary nav) ── */}
       <nav className="lx-ws__tabbar">
-        {PANELS.filter(p => p.key !== 'fortune').map(p => (
+        {PANELS.filter(p => ['option-lens', 'analytics', 'news', 'liquidity'].includes(p.key)).map(p => (
           <button
             key={p.key}
             className={`lx-ws__tab${active === p.key ? ' on' : ''}`}

@@ -248,6 +248,10 @@ app.include_router(option_router, tags=["OptionLens"])
 from routers.market_router import router as market_router
 app.include_router(market_router, tags=["Market"])
 
+# ============= Fed 流动性监控 =============
+from routers.liquidity_router import router as liquidity_router
+app.include_router(liquidity_router, tags=["Liquidity"])
+
 # ============= Weekly Mindmap 模块 =============
 from weekly.router import router as weekly_router
 app.include_router(weekly_router)
