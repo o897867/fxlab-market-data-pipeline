@@ -189,8 +189,14 @@ def format_brief(date: str, results: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def save_latest(date: str, brief: str) -> None:
-    """把最新日报存文件,供 Telegram /latest 手动触发时零成本取用(不重跑 Opus)。"""
+def save_latest(date: str, brief: str, results: list[dict] | None = None) -> None:
+    """把最新日报存文件,供 Telegram /latest 手动触发时零成本取用(不重跑 Opus)。
+    休市/无个股异动的空日报**不覆盖**缓存——保证 /latest 永远返回最近一份「有内容的」日报,
+    而不是今天没开市的空结果。"""
+    if results is not None:
+        stocks = [a for a in results if a["symbol"] not in BENCH]
+        if not stocks:
+            return                         # 无个股异动 → 保留上一份有内容的缓存
     p = Path(__file__).parent / "logs" / "latest_brief.txt"
     p.parent.mkdir(exist_ok=True)
     p.write_text(f"{brief}\n\n_（最新一期 · 交易日 {date}）_", encoding="utf-8")
@@ -229,7 +235,7 @@ def main():
 
         results = run_pipeline(date)
         brief = format_brief(date, results)
-        save_latest(date, brief)          # 缓存供 /latest 手动触发
+        save_latest(date, brief, results)   # 缓存供 /latest;空日报不覆盖
         sent = notify.send_brief(brief)
         cost = _log_cost(date)
         print(f"[daily_brief] date={date} anomalies={len(results)} sent={sent} "
