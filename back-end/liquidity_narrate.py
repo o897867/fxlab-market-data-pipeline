@@ -48,6 +48,18 @@ def _nums(s: str) -> list[float]:
     return [float(m) for m in _NUM_RE.findall(s)]
 
 
+def cny(bil: float, signed: bool = False) -> str:
+    """把『十亿美元』换成中国读法:≥1万亿用万亿,否则用亿。
+    5917十亿→5.917万亿美元 · 73十亿→730亿美元 · 0.38十亿→3.8亿美元。"""
+    sign = "+" if (signed and bil > 0) else "-" if (signed and bil < 0) else ""
+    a = abs(bil)
+    if a >= 1000:                                   # ≥ 1 万亿
+        s = f"{a / 1000:.3f}".rstrip("0").rstrip(".") + "万亿"
+    else:                                           # 亿(十亿×10)
+        s = f"{a * 10:.1f}".rstrip("0").rstrip(".") + "亿"
+    return f"{sign}{s}美元"
+
+
 def _scan_output(text: str, allowed_src: str) -> list[str]:
     """输出检测。allowed_src = 喂给 DeepSeek 的事实文本;输出里的数字必须来自它。
     返回越线原因列表(空=通过)。"""
@@ -78,15 +90,17 @@ _SYSTEM = (
     "只描述流动性本身的水平与变化。\n"
     "4. 若本周为『抽水』且主因是 TGA:必须点明这是财政部现金账户回补的季节性操作,"
     "属技术性/财政性因素,不是货币政策转向。\n"
-    "5. 单位原样保留:存量一律用『十亿美元』,利率用『%』,利差用『bp』;"
-    "绝不把十亿换算成亿或万亿,绝不改任何单位。\n"
-    "6. 只输出播报正文,纯中文,不加标题、不加 markdown、不加免责声明。"
+    "5. 单位原样保留:金额一律沿用事实里给出的中文单位(万亿美元/亿美元),利率用『%』、"
+    "利差用『bp』;绝不换算单位(不得把万亿改亿、亿改万亿、或改成十亿/百万),数字原样。\n"
+    "6. 排版必须手机易读:分成几个短段、每段单独成行(用换行分隔)、结论先行、每段一句话,"
+    "绝不把内容挤成一整段。可在每行前用『·』或简短小标签(如「本周」「趋势」)。\n"
+    "7. 只输出播报正文,纯中文,不加大标题、不加免责声明。"
 )
 
 
 def headline_weekly(w: dict) -> str:
     """结论先行(确定性,非 LLM):手机上一眼看完的一行。"""
-    h = f"{w['stance']} · 净流动性 {w['net_liquidity']:.0f} 十亿美元(近一年 {w['pctile_1y']:.0f} 分位)"
+    h = f"{w['stance']} · 净流动性 {cny(w['net_liquidity'])}(近一年 {w['pctile_1y']:.0f} 分位)"
     if w.get("trend"):
         h += f" · 4周{w['trend']}"
     return h
@@ -96,16 +110,16 @@ def _facts_weekly(w: dict) -> str:
     """把周频结论压成已带单位的事实行,喂给 DeepSeek(单位固定,杜绝换算误标)。"""
     lines = [
         f"截至周: {w['week_date']}",
-        f"净流动性: {w['net_liquidity']:.0f} 十亿美元(近一年 {w['pctile_1y']:.0f}/100 分位)",
-        f"本周环比: {w['net_wow']:+.0f} 十亿美元({w['net_wow_pct']:+.2f}%)→ {w['stance']}",
+        f"净流动性: {cny(w['net_liquidity'])}(近一年 {w['pctile_1y']:.0f}/100 分位)",
+        f"本周环比: {cny(w['net_wow'], signed=True)}({w['net_wow_pct']:+.2f}%)→ {w['stance']}",
         f"主因: {w['driver']}",
-        f"TGA: {w['tga']:.0f} 十亿美元(环比 {w['d_tga']:+.0f})",
-        f"逆回购RRP: {w['rrp']:.2f} 十亿美元(环比 {w['d_rrp']:+.2f});{w['rrp_note']}",
-        f"Fed总资产WALCL: {w['walcl']:.0f} 十亿美元(环比 {w['d_walcl']:+.0f},{w['qt']})",
-        f"银行准备金: {w['reserves']:.0f} 十亿美元",
+        f"TGA: {cny(w['tga'])}(环比 {cny(w['d_tga'], signed=True)})",
+        f"逆回购RRP: {cny(w['rrp'])}(环比 {cny(w['d_rrp'], signed=True)});{w['rrp_note']}",
+        f"Fed总资产WALCL: {cny(w['walcl'])}(环比 {cny(w['d_walcl'], signed=True)},{w['qt']})",
+        f"银行准备金: {cny(w['reserves'])}",
     ]
     if w.get("net_4wk") is not None:
-        lines.append(f"4周累计: {w['net_4wk']:+.0f} 十亿美元 → {w['trend']}")
+        lines.append(f"4周累计: {cny(w['net_4wk'], signed=True)} → {w['trend']}")
     return "\n".join(lines)
 
 
@@ -137,24 +151,29 @@ def _call_llm(user: str) -> str | None:
 
 # ── 确定性模板(回退用;本身零 LLM、绝不越线)────────────────────────
 def _tpl_weekly(w: dict) -> str:
-    drv = w["driver"]
+    """确定性模板(回退用):分行结构化,手机易读。"""
     drv_note = ""
-    if w["stance"] == "抽水" and drv == "TGA":
-        drv_note = "(财政部现金账户 TGA 回补的季节性操作,属技术性因素,非货币政策转向)"
-    trend = f",但过去 4 周累计 {w['net_4wk']:+.0f} 十亿美元({w['trend']})" if w.get("net_4wk") is not None else ""
-    return (f"截至 {w['week_date']},Fed 净流动性 {w['net_liquidity']:.0f} 十亿美元,"
-            f"处于近一年 {w['pctile_1y']:.0f}/100 分位。本周环比 {w['net_wow']:+.0f} 十亿美元"
-            f"({w['net_wow_pct']:+.2f}%),为{w['stance']}{trend}。主因是{drv}"
-            f"{drv_note}:TGA {w['tga']:.0f}({w['d_tga']:+.0f})、逆回购 RRP {w['rrp']:.2f}"
-            f"({w['d_rrp']:+.2f})、Fed 总资产 {w['walcl']:.0f}({w['d_walcl']:+.0f},{w['qt']})。"
-            f"银行准备金 {w['reserves']:.0f} 十亿美元;{w['rrp_note']}。")
+    if w["stance"] == "抽水" and w["driver"] == "TGA":
+        drv_note = ",系财政部现金账户回补的季节性操作,属技术性因素、非货币政策转向"
+    lines = [
+        f"· 水位:净流动性 {cny(w['net_liquidity'])},近一年 {w['pctile_1y']:.0f} 分位。",
+        f"· 本周:环比 {cny(w['net_wow'], signed=True)}({w['net_wow_pct']:+.2f}%),{w['stance']};"
+        f"主因 {w['driver']} {cny(w['d_tga'], signed=True)}{drv_note}。",
+        f"· 结构:逆回购 RRP {cny(w['rrp'])}({w['rrp_note']});Fed 总资产 {cny(w['walcl'])}"
+        f"({w['qt']});准备金 {cny(w['reserves'])}。",
+    ]
+    if w.get("net_4wk") is not None:
+        lines.append(f"· 趋势:近 4 周累计 {cny(w['net_4wk'], signed=True)},{w['trend']}。")
+    return "\n".join(lines)
 
 
 def _tpl_daily(cor: dict, triggers: list[dict]) -> str:
-    tg = ";".join(t["detail"] for t in triggers) if triggers else "无触发"
-    return (f"流动性日频提示({cor['obs_date']}):{tg}。当前走廊——上限 {cor['target_upper']}/"
-            f"IORB {cor['iorb']}/SOFR {cor['sofr']}/EFFR {cor['effr']}/下限 {cor['target_lower']};"
-            f"SOFR−IORB {cor['sofr_vs_iorb_bp']:+.0f}bp,{cor['stress']}。")
+    """确定性模板(回退用):触发逐条成行 + 走廊一行。"""
+    lines = [f"· 触发:{t['detail']}" for t in triggers] or ["· 无触发"]
+    lines.append(f"· 走廊:SOFR−IORB {cor['sofr_vs_iorb_bp']:+.0f}bp,{cor['stress']}"
+                 f"(上限 {cor['target_upper']} / IORB {cor['iorb']} / SOFR {cor['sofr']} / "
+                 f"EFFR {cor['effr']} / 下限 {cor['target_lower']})。")
+    return "\n".join(lines)
 
 
 # ── 对外:两种播报 ───────────────────────────────────────────────────
@@ -164,11 +183,15 @@ def narrate_weekly(concl: dict) -> tuple[str, str]:
     if not w:
         return ("本周流动性数据不足。", "template")
     facts = _facts_weekly(w)
-    user = ("把下面这些『已带单位的周频事实』组织成一段通顺中文播报(遵守全部铁律,"
-            "单位原样保留、数字原样使用):\n" + facts)
+    user = ("把下面『已带单位的周频事实』组织成一条【手机易读】的流动性周报正文。要求:\n"
+            "- 分成 4 个短段,各自单独成行,依次为「水位」「本周·主因」「结构」「趋势」;\n"
+            "- 每段一句话、结论先行、简短直白;段与段之间换行;每行前可加『·』。\n"
+            "- 单位/数字原样使用,遵守全部铁律。\n\n事实:\n" + facts)
     out = _call_llm(user)
     if out:
         viol = _scan_output(out, facts)
+        if out.count("\n") < 2:                 # 挤成一团 → 视为不合格,回退结构化模板
+            viol.append("格式未分段")
         if not viol:
             return (out, "deepseek")
         return (_tpl_weekly(w), f"template(flagged:{';'.join(viol)})")
@@ -181,11 +204,14 @@ def narrate_daily(concl: dict, triggers: list[dict]) -> tuple[str, str]:
     if not cor:
         return ("走廊数据不足。", "template")
     facts = _facts_daily(cor, triggers)
-    user = ("把下面这些『已带单位的日频事实』组织成一段简短中文提示(遵守全部铁律,"
-            "单位原样保留,重点说清触发了什么、当前走廊状态):\n" + facts)
+    user = ("把下面『已带单位的日频事实』组织成一条【手机易读】的简短提示:\n"
+            "- 先用一行点出触发了什么(逐条成行),再用一行给当前走廊状态;\n"
+            "- 分行、结论先行、简短;单位/数字原样,遵守全部铁律。\n\n事实:\n" + facts)
     out = _call_llm(user)
     if out:
         viol = _scan_output(out, facts)
+        if out.count("\n") < 1:                 # 日频至少两行
+            viol.append("格式未分段")
         if not viol:
             return (out, "deepseek")
         return (_tpl_daily(cor, triggers), f"template(flagged:{';'.join(viol)})")

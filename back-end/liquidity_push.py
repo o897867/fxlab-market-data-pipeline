@@ -23,6 +23,7 @@ from datetime import date, timedelta
 import collect_liquidity
 import liquidity_interpret
 import liquidity_narrate
+from liquidity_narrate import cny
 import notify
 
 DB_PATH = os.getenv("DATABASE_PATH", "/root/shopback/ShopBack_PP/back-end/shopback_data.db")
@@ -80,10 +81,10 @@ def check_daily_triggers(conn: sqlite3.Connection, as_of: str | None = None) -> 
         vol = statistics.pstdev(changes[:-1]) if len(changes) > 1 else 0.0
         if (prev >= RRP_BUFFER_B) != (cur >= RRP_BUFFER_B):
             triggers.append({"type": "rrp_cross",
-                             "detail": f"RRP {prev:.0f}→{cur:.0f} 十亿美元,穿越 ${RRP_BUFFER_B:.0f}B 缓冲线"})
+                             "detail": f"RRP {cny(prev)}→{cny(cur)},穿越 {cny(RRP_BUFFER_B)} 缓冲线"})
         if vol > 0 and abs(cur - prev) >= RRP_JUMP_MULT * vol:
             triggers.append({"type": "rrp_jump",
-                             "detail": f"RRP 单日变动 {cur - prev:+.0f} 十亿美元(≥近20日波动 {vol:.0f} 的 {RRP_JUMP_MULT:.0f}倍)"})
+                             "detail": f"RRP 单日变动 {cny(cur - prev, signed=True)}(≥近20日波动 {cny(vol)} 的 {RRP_JUMP_MULT:.0f}倍)"})
 
     # ③ SRF:相对判据(> max(地板, 近60日中位数+2×MAD)),挡 micro-ops 与常态水位漂移
     srf = conn.execute(
@@ -93,7 +94,7 @@ def check_daily_triggers(conn: sqlite3.Connection, as_of: str | None = None) -> 
         thr = _srf_threshold(conn, as_of)
         if srf > thr:
             triggers.append({"type": "srf",
-                             "detail": f"SRF 当日接受 ${srf:.1f}B(> 触发线 ${thr:.1f}B=max($1B, 近60日中位+2MAD))"})
+                             "detail": f"SRF 当日接受 {cny(srf)}(> 触发线 {cny(thr)}=max(10亿地板, 近60日中位+2MAD))"})
 
     return triggers
 
