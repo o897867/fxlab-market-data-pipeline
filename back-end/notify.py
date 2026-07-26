@@ -48,6 +48,22 @@ def _send(text: str, parse_mode: str | None = "Markdown") -> bool:
         return False
 
 
+def send_to(chat_id, text: str, parse_mode: str | None = "Markdown") -> bool:
+    """发到指定 chat(webhook 手动触发时回复触发者/群)。"""
+    if not BOT_TOKEN:
+        print("[notify] 未配 TELEGRAM_BOT_TOKEN"); return False
+    try:
+        payload = {"chat_id": chat_id, "text": text[:4096], "disable_web_page_preview": True}
+        if parse_mode:
+            payload["parse_mode"] = parse_mode
+        r = requests.post(f"{API}/bot{BOT_TOKEN}/sendMessage", json=payload, timeout=TIMEOUT)
+        if r.status_code != 200 and parse_mode:
+            return send_to(chat_id, text, parse_mode=None)
+        return r.status_code == 200
+    except requests.RequestException as e:
+        print(f"[notify] send_to 异常: {e}"); return False
+
+
 def send_brief(text: str) -> bool:
     """推送日报。"""
     return _send(text)

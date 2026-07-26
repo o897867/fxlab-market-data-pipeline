@@ -252,6 +252,10 @@ app.include_router(market_router, tags=["Market"])
 from routers.liquidity_router import router as liquidity_router
 app.include_router(liquidity_router, tags=["Liquidity"])
 
+# ============= Telegram 手动触发 webhook =============
+from routers.telegram_router import router as telegram_router
+app.include_router(telegram_router, tags=["Telegram"])
+
 # ============= Weekly Mindmap 模块 =============
 from weekly.router import router as weekly_router
 app.include_router(weekly_router)

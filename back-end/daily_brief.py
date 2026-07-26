@@ -189,6 +189,13 @@ def format_brief(date: str, results: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def save_latest(date: str, brief: str) -> None:
+    """把最新日报存文件,供 Telegram /latest 手动触发时零成本取用(不重跑 Opus)。"""
+    p = Path(__file__).parent / "logs" / "latest_brief.txt"
+    p.parent.mkdir(exist_ok=True)
+    p.write_text(f"{brief}\n\n_（最新一期 · 交易日 {date}）_", encoding="utf-8")
+
+
 def _log_cost(date: str) -> dict:
     """把当日实际 token 消耗(Tier1+Tier2 合计)追加到 logs/attribution_cost.csv。"""
     r = llm.cost_report()
@@ -222,6 +229,7 @@ def main():
 
         results = run_pipeline(date)
         brief = format_brief(date, results)
+        save_latest(date, brief)          # 缓存供 /latest 手动触发
         sent = notify.send_brief(brief)
         cost = _log_cost(date)
         print(f"[daily_brief] date={date} anomalies={len(results)} sent={sent} "
