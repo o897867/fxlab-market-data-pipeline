@@ -12,8 +12,8 @@ const LeverageCalculator = lazy(() => import('./pages/LeverageCalculator.jsx'));
 const Guide = lazy(() => import('./pages/Guide.jsx'));
 import { LanguageProvider } from './hooks/useLanguage.jsx';
 
-// 统一工作台的五个面板：期权透镜 / 数据分析 / 财经动态 / 宏观脉搏 / 每日一卦
-const WORKSPACE_PAGES = ['option-lens', 'analytics', 'news', 'macro-pulse', 'fortune'];
+// 统一工作台面板：期权透镜 / 数据分析 / 财经动态 / 宏观脉搏 / 流动性浮标 / 每日一卦
+const WORKSPACE_PAGES = ['option-lens', 'analytics', 'news', 'macro-pulse', 'liquidity', 'fortune'];
 
 const App = () => {
   // Initialize page from URL hash or localStorage; fallback to 'home'
@@ -21,7 +21,7 @@ const App = () => {
     try {
       const raw = (window.location.hash || '').replace('#', '').trim();
       const hash = raw.split('?')[0];
-      const known = ['home', 'news', 'fortune', 'leverage-calculator', 'guide', 'analytics', 'macro-pulse', 'option-lens'];
+      const known = ['home', 'news', 'fortune', 'leverage-calculator', 'guide', 'analytics', 'macro-pulse', 'option-lens', 'liquidity'];
       if (hash && known.includes(hash)) return hash;
       const saved = localStorage.getItem('currentPage');
       if (saved && known.includes(saved)) return saved;
@@ -44,7 +44,7 @@ const App = () => {
 
   // Listen for external hash changes (e.g. TopNav without onNavigate)
   useEffect(() => {
-    const known = ['home', 'forum', 'forum-mod', 'predictions', 'news', 'health', 'health-token', 'health-match', 'trading', 'fortune', 'leverage-calculator', 'guide', 'login', 'register', 'withdrawal-rate', 'liquidity-crisis', 'analytics', 'macro-pulse', 'option-lens'];
+    const known = ['home', 'forum', 'forum-mod', 'predictions', 'news', 'health', 'health-token', 'health-match', 'trading', 'fortune', 'leverage-calculator', 'guide', 'login', 'register', 'withdrawal-rate', 'liquidity-crisis', 'analytics', 'macro-pulse', 'option-lens', 'liquidity'];
     const onHashChange = () => {
       const hash = (window.location.hash || '').replace('#', '').split('?')[0];
       if (hash && known.includes(hash) && hash !== currentPage) {
