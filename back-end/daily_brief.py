@@ -209,8 +209,12 @@ def main():
         try:
             lq = collect_liquidity.collect("incremental")
             print(f"[daily_brief] liquidity: weekly {lq['weekly']} · corridor {lq['corridor']} · srf {lq['srf']}")
+            # 线1 日频触发 + 线2 周报(独立 Telegram 消息,与个股日报分开)
+            import liquidity_push
+            lp = liquidity_push.run(send=True)
+            print(f"[daily_brief] liquidity_push: {lp}")
         except Exception as e:  # noqa: BLE001
-            notify.send_alert(f"collect_liquidity 失败(不阻塞日报): {type(e).__name__}: {e}")
+            notify.send_alert(f"流动性采集/推送 失败(不阻塞日报): {type(e).__name__}: {e}")
         date = latest_trade_date()
         if not date:
             notify.send_alert("price_bars 无数据,无法生成日报")
