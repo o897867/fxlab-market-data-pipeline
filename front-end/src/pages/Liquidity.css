@@ -53,7 +53,7 @@
 
 /* 主图 */
 .lx-liq .chartzone { padding: 16px 0 0; }
-.lx-liq .cv { width: 100%; display: block; }
+.lx-liq .cv { display: block; max-width: 100%; }
 .lx-liq .ranges { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 14px; }
 .lx-liq .rg { appearance: none; border: none; background: transparent; border-radius: 8px; padding: 11px 6px 12px; cursor: pointer; text-align: center; font-family: inherit; }
 .lx-liq .rg:hover { background: var(--tabHover); }

@@ -11,7 +11,6 @@ const MacroPulse = lazy(() => import('./MacroPulse.jsx'));
 const Liquidity = lazy(() => import('./Liquidity.jsx'));
 const Fortune = lazy(() => import('./Fortune.jsx'));
 
-const OPEN_ACCOUNT_URL = 'https://portal.cnfxhero.com/register?node=MjE4MzQw&language=zh-Hans';
 const API = import.meta.env.VITE_API_URL || '';
 
 /* Sidebar panels — the four data surfaces plus Fortune. */
@@ -188,13 +187,13 @@ const Workspace = ({ active, onNavigate }) => {
           <div className="row"><span className="k">{cn ? '本地时间' : 'Local'}</span><span className="v mono">{local}</span></div>
         </div>
 
-        <a className="lx-ws__acct" href={OPEN_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">
+        <div className="lx-ws__acct">
           <span className="lx-ws__avatar">临</span>
           <span className="lx-ws__acct-tx">
             <span className="nm">{cn ? '访客' : 'Guest'}</span>
-            <span className="rl">{cn ? '免费版 · 点击开户' : 'Free · open account'}</span>
+            <span className="rl">{cn ? '免费版' : 'Free'}</span>
           </span>
-        </a>
+        </div>
       </aside>
 
       {/* ── Main ── */}
@@ -225,9 +224,6 @@ const Workspace = ({ active, onNavigate }) => {
               <ThemeToggle />
               <LanguageSelector />
             </div>
-            <a className="lx-ws__tb-cta" href={OPEN_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">
-              {cn ? '立即开户 →' : 'Open account →'}
-            </a>
           </div>
         </header>
 

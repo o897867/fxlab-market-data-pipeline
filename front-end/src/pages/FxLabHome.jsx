@@ -4,7 +4,6 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import LanguageSelector from '../components/LanguageSelector.jsx';
 import './FxLabHome.css';
 
-const OPEN_ACCOUNT_URL = 'https://portal.cnfxhero.com/register?node=MjE4MzQw&language=zh-Hans';
 const API = import.meta.env.VITE_API_URL || '';
 
 /* Product picker → workspace panels (weekly is its own route). */
@@ -225,7 +224,7 @@ const FxLabHome = ({ onNavigate }) => {
           <ThemeToggle />
           <LanguageSelector />
           <button className="fx-login" onClick={() => go('option-lens')}>{T('进入工作台', 'Enter app')}</button>
-          <a className="fx-btn fx-btn--dark" style={{ padding: '9px 16px' }} href={OPEN_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">{T('免费开始', 'Get started')}</a>
+          <button className="fx-btn fx-btn--dark" style={{ padding: '9px 16px' }} onClick={() => go('option-lens')}>{T('免费开始', 'Get started')}</button>
         </div>
       </nav>
 

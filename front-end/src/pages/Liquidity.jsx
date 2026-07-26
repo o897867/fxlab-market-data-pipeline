@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLanguage } from '../hooks/useLanguage.jsx';
 import './Liquidity.css';
 
@@ -23,6 +23,19 @@ const Liquidity = ({ embedded }) => {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState(0);
   const [rangeI, setRangeI] = useState(5);
+  const chartRef = useRef(null);
+  const [chartW, setChartW] = useState(900);
+
+  // 测量图表容器真实宽度 → SVG 按实际像素 1:1 渲染,避免拉伸模糊
+  useEffect(() => {
+    const el = chartRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => { const w = el.clientWidth; if (w > 0) setChartW(w); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,15 +116,16 @@ const Liquidity = ({ embedded }) => {
   /* ── 走廊坐标 ── */
   const lo = rrpR - 0.06, hi = Math.max(iorb, sofr) + 0.08, pos = v => ((v - lo) / (hi - lo)) * 100;
 
-  /* ── 主图 SVG(固定 viewBox,CSS 缩放) ── */
-  const W = 1000, H = 300, pl = 2, pr = 74, pt = 16, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  /* ── 主图 SVG(按容器真实宽度渲染,像素 1:1 不模糊) ── */
+  const W = Math.max(320, Math.round(chartW)), H = Math.round(Math.max(240, Math.min(380, W * 0.30)));
+  const pl = 2, pr = 74, pt = 16, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
   const yLo = Math.min(...netliq), yHi = Math.max(...netliq), pad = (yHi - yLo) * 0.28;
   const y0 = yLo - pad, y1 = yHi + pad;
   const X = i => pl + (iw * i) / (N - 1), Y = v => pt + ih * (1 - (v - y0) / (y1 - y0));
   const linePath = netliq.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
   const down = dNet < 0, lc = down ? 'var(--red)' : 'var(--green)';
   const gridY = Array.from({ length: 6 }, (_, k) => y0 + ((y1 - y0) * k) / 5);
-  const step = Math.max(1, Math.floor(N / 6));
+  const step = Math.max(1, Math.floor(N / (W < 560 ? 3 : 6)));
   const xTicks = []; for (let i = 0; i < N; i += step) xTicks.push(i);
   const py = Y(netliq[P]), ly = Y(nl);
   const dLabel = d => { const dt = new Date(d + 'T00:00:00Z'); return dt.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }); };
@@ -153,8 +167,8 @@ const Liquidity = ({ embedded }) => {
 
         {/* 主图 */}
         {showChart && (
-          <div className="chartzone">
-            <svg className="cv" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: 'clamp(240px, 30vw, 380px)' }}>
+          <div className="chartzone" ref={chartRef}>
+            <svg className="cv" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
               <defs>
                 <linearGradient id="liqar" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor={down ? 'rgba(242,54,69,.30)' : 'rgba(8,153,129,.30)'} />
