@@ -23,6 +23,8 @@ back-end/*.log.*
 
 # 数据库文件 — 全部忽略，数据库不进 git
 *.db
+# 例外:eval harness 的冻结输入切片(1.8MB),必须进版本库,否则 Layer 3 在 CI 跑不了
+!back-end/eval/fixtures/eval_fixture.db
 *.sqlite
 *.sqlite3
 *.sqlite-journal

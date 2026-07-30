@@ -34,10 +34,12 @@ def _pctile(vals: list[float], x: float) -> float:
     return round(100.0 * (lo + 0.5 * eq) / n, 0)
 
 
-def _weekly(conn: sqlite3.Connection) -> dict | None:
+def _weekly(conn: sqlite3.Connection, as_of: str | None = None) -> dict | None:
+    """as_of=None → 最新一周(生产路径)。传历史 week_date 可回放当周结论(eval Layer 3 用)。"""
     rows = conn.execute(
         "SELECT week_date, walcl, tga, rrp, reserves, net_liquidity FROM liquidity_weekly "
-        "WHERE net_liquidity IS NOT NULL ORDER BY week_date").fetchall()
+        "WHERE net_liquidity IS NOT NULL AND (? IS NULL OR week_date <= ?) ORDER BY week_date",
+        (as_of, as_of)).fetchall()
     if len(rows) < 2:
         return None
     cur, prev = rows[-1], rows[-2]
@@ -137,10 +139,10 @@ def _corridor(conn: sqlite3.Connection) -> dict | None:
     }
 
 
-def interpret() -> dict:
+def interpret(as_of_week: str | None = None) -> dict:
     conn = sqlite3.connect(DB_PATH)
     try:
-        return {"weekly": _weekly(conn), "corridor": _corridor(conn)}
+        return {"weekly": _weekly(conn, as_of_week), "corridor": _corridor(conn)}
     finally:
         conn.close()
 

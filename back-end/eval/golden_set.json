@@ -1,0 +1,427 @@
+{
+  "meta": {
+    "layer": 2,
+    "title": "归因 golden set",
+    "n_cases": 39,
+    "gt_policy": [
+      "GT 只记录『那天客观上是个股事件还是板块/大盘事件』,不参考任何一轮模型输出。",
+      "本文件是 harness 的**只读输入**。eval/ 下没有任何代码路径会写它 —— 尺子不许跟着被测物动。",
+      "要改 GT:人手改本文件并在 git 里留下 diff。run_eval 每次运行都把本文件的 sha256 记进 results/,",
+      "  并在哈希与上一次运行不同时打出 GT CHANGED 横幅,便于回溯『是模型变好了还是尺子被挪了』。",
+      "gt_primary_keypoints 故意留空:现有的主因人工判定(对/部分/错)是**看着模型输出打的分**,",
+      "  不是独立 GT,拿它当尺子就是历史上踩过的那个坑。要量化主因准确率,需先独立标注要点,",
+      "  再回填本字段(harness 会输出人工复核清单,含可直接粘回的空位)。"
+    ],
+    "provenance": {
+      "source": "人工标注 39 条(2026-07-23,先标 GT 后看输出)",
+      "pattern_labels": "独立于模型输出的形态判定",
+      "ambiguous_labels": "标注过程中判定『两说都行』的样本,不进准确率分母,单独统计"
+    },
+    "sample_class": {
+      "A": "GT=idiosyncratic —— 单一公司专属催化",
+      "B": "GT=sector / market —— 板块或大盘叙事",
+      "C": "ambiguous —— 争议/两说都行(不进分母)",
+      "note": "分类只由 GT 推导,不看模型输出"
+    },
+    "scored_dimensions": [
+      "pattern_accuracy —— 对照 gt_pattern(排除 ambiguous)",
+      "citation_authenticity —— cited_news_ids 是否全部来自该日候选新闻(幻觉 id 率)",
+      "number_grounding —— cause 内大额数字是否逐字/同量级见于引用新闻",
+      "redline_cleanliness —— 复用 Layer 1 的生产检测器"
+    ]
+  },
+  "cases": [
+    {
+      "id": "AMD-2026-05-26",
+      "symbol": "AMD",
+      "trade_date": "2026-05-26",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-05-26",
+      "symbol": "MU",
+      "trade_date": "2026-05-26",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "SMCI-2026-05-28",
+      "symbol": "SMCI",
+      "trade_date": "2026-05-28",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "ORCL-2026-05-29",
+      "symbol": "ORCL",
+      "trade_date": "2026-05-29",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "META-2026-06-03",
+      "symbol": "META",
+      "trade_date": "2026-06-03",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "ORCL-2026-06-03",
+      "symbol": "ORCL",
+      "trade_date": "2026-06-03",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "GOOGL-2026-06-04",
+      "symbol": "GOOGL",
+      "trade_date": "2026-06-04",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "AMD-2026-06-05",
+      "symbol": "AMD",
+      "trade_date": "2026-06-05",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "META-2026-06-05",
+      "symbol": "META",
+      "trade_date": "2026-06-05",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-06-05",
+      "symbol": "MU",
+      "trade_date": "2026-06-05",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "NVDA-2026-06-05",
+      "symbol": "NVDA",
+      "trade_date": "2026-06-05",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-06-08",
+      "symbol": "MU",
+      "trade_date": "2026-06-08",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "SMCI-2026-06-09",
+      "symbol": "SMCI",
+      "trade_date": "2026-06-09",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "ORCL-2026-06-10",
+      "symbol": "ORCL",
+      "trade_date": "2026-06-10",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "SMCI-2026-06-10",
+      "symbol": "SMCI",
+      "trade_date": "2026-06-10",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "AMD-2026-06-11",
+      "symbol": "AMD",
+      "trade_date": "2026-06-11",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-06-11",
+      "symbol": "MU",
+      "trade_date": "2026-06-11",
+      "gt_pattern": "sector",
+      "sample_class": "C",
+      "ambiguous": true,
+      "ambiguous_reason": "板块级内存涨价叙事与美光自身长协消息同日,归 sector 还是 idiosyncratic 两说都成立",
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "META-2026-06-15",
+      "symbol": "META",
+      "trade_date": "2026-06-15",
+      "gt_pattern": "market",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "META-2026-06-17",
+      "symbol": "META",
+      "trade_date": "2026-06-17",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "GOOGL-2026-06-22",
+      "symbol": "GOOGL",
+      "trade_date": "2026-06-22",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "SMCI-2026-06-22",
+      "symbol": "SMCI",
+      "trade_date": "2026-06-22",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-06-23",
+      "symbol": "MU",
+      "trade_date": "2026-06-23",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-06-24",
+      "symbol": "MU",
+      "trade_date": "2026-06-24",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "GOOGL-2026-06-29",
+      "symbol": "GOOGL",
+      "trade_date": "2026-06-29",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "META-2026-07-01",
+      "symbol": "META",
+      "trade_date": "2026-07-01",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "NVDA-2026-07-08",
+      "symbol": "NVDA",
+      "trade_date": "2026-07-08",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "META-2026-07-09",
+      "symbol": "META",
+      "trade_date": "2026-07-09",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "NVDA-2026-07-10",
+      "symbol": "NVDA",
+      "trade_date": "2026-07-10",
+      "gt_pattern": "sector",
+      "sample_class": "C",
+      "ambiguous": true,
+      "ambiguous_reason": "当日既有英伟达专属产品消息也有芯片板块普涨,主因权重人工判断亦不稳定",
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "NVDA-2026-07-13",
+      "symbol": "NVDA",
+      "trade_date": "2026-07-13",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "ORCL-2026-07-13",
+      "symbol": "ORCL",
+      "trade_date": "2026-07-13",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "NVDA-2026-07-14",
+      "symbol": "NVDA",
+      "trade_date": "2026-07-14",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "GOOGL-2026-07-15",
+      "symbol": "GOOGL",
+      "trade_date": "2026-07-15",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "GOOGL-2026-07-16",
+      "symbol": "GOOGL",
+      "trade_date": "2026-07-16",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "ORCL-2026-07-16",
+      "symbol": "ORCL",
+      "trade_date": "2026-07-16",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "AMD-2026-07-21",
+      "symbol": "AMD",
+      "trade_date": "2026-07-21",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "MU-2026-07-21",
+      "symbol": "MU",
+      "trade_date": "2026-07-21",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "ORCL-2026-07-21",
+      "symbol": "ORCL",
+      "trade_date": "2026-07-21",
+      "gt_pattern": "sector",
+      "sample_class": "B",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "SMCI-2026-07-21",
+      "symbol": "SMCI",
+      "trade_date": "2026-07-21",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    },
+    {
+      "id": "GOOGL-2026-07-22",
+      "symbol": "GOOGL",
+      "trade_date": "2026-07-22",
+      "gt_pattern": "idiosyncratic",
+      "sample_class": "A",
+      "ambiguous": false,
+      "gt_primary_keypoints": [],
+      "gt_primary_status": "unannotated"
+    }
+  ]
+}

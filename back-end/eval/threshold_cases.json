@@ -1,0 +1,446 @@
+{
+  "meta": {
+    "layer": 3,
+    "title": "阈值与触发断言集",
+    "description": "每条用例 = (冻结输入, 期望触发状态)。改任何阈值后跑这套,确认历史真事件仍点亮、平静期不误触。零 LLM、零网络。",
+    "input_freeze": {
+      "eval_fixture.db": "price_bars / rate_corridor / srf_operations / liquidity_weekly 的冻结切片",
+      "rrp_daily.json": "RRPONTSYD 日频冻结快照(顶替 liquidity_push._rrp_daily 的 FRED 实时调用)",
+      "conflict 用例": "输入内联在本文件里(detect_conflicts 是纯函数,不查库)"
+    },
+    "kinds": {
+      "anomaly": "anomaly.detect + session_breakdown —— 异动是否触发、峰值时段、区间",
+      "liquidity_daily": "liquidity_push.check_daily_triggers —— 线1 五类日频触发",
+      "liquidity_weekly": "liquidity_interpret._weekly —— 抽水/放水方向判定",
+      "conflict": "conflict_detector.detect_conflicts —— 调查/合规两轨道触发"
+    },
+    "polarity": {
+      "should_trigger": "历史真事件,必须 100% 点亮",
+      "should_not_trigger": "平静期/已知误触源,必须 0% 误触"
+    }
+  },
+  "cases": [
+    {
+      "id": "anom-smci-0721",
+      "kind": "anomaly",
+      "polarity": "should_trigger",
+      "title": "SMCI 2026-07-21 盘后异动",
+      "symbol": "SMCI",
+      "trade_date": "2026-07-21",
+      "why": "系统最强的单点异动(z≈7.57),盘后 range 30.21% vs 常规 4.42% —— 检验:①含盘后口径 ②σ 窗口不含当日 ③峰值时段=post",
+      "thresholds": ["SIGMA_MULTIPLIER=1.5", "VOL_WINDOW=20", "VOL_FLOOR=0.005"],
+      "expect": {
+        "is_anomaly": true,
+        "z_score": 7.5749,
+        "z_tol": 0.01,
+        "threshold": 1.5,
+        "peak_session": "post",
+        "peak_range_pct": 0.302061,
+        "range_tol": 0.0002
+      }
+    },
+    {
+      "id": "anom-orcl-0713",
+      "kind": "anomaly",
+      "polarity": "should_trigger",
+      "title": "ORCL 2026-07-13 常规时段下挫",
+      "symbol": "ORCL",
+      "trade_date": "2026-07-13",
+      "why": "-6.79% / z=-2.57,峰值在 regular —— 与 SMCI 的盘后型形成对照,防止「只有盘后型才检得出」的退化",
+      "thresholds": ["SIGMA_MULTIPLIER=1.5"],
+      "expect": {
+        "is_anomaly": true,
+        "z_score": -2.5656,
+        "z_tol": 0.01,
+        "threshold": 1.5,
+        "peak_session": "regular"
+      }
+    },
+    {
+      "id": "anom-nvda-0715-calm",
+      "kind": "anomaly",
+      "polarity": "should_not_trigger",
+      "title": "NVDA 2026-07-15 普通交易日",
+      "symbol": "NVDA",
+      "trade_date": "2026-07-15",
+      "why": "-0.25% / z=-0.10,典型平静日 —— 阈值下调过头会先在这里冒出来",
+      "thresholds": ["SIGMA_MULTIPLIER=1.5"],
+      "expect": {"is_anomaly": false, "z_score": -0.0996, "z_tol": 0.01}
+    },
+    {
+      "id": "anom-smci-0715-calm",
+      "kind": "anomaly",
+      "polarity": "should_not_trigger",
+      "title": "SMCI 2026-07-15 平静日(与 07-21 同标的对照)",
+      "symbol": "SMCI",
+      "trade_date": "2026-07-15",
+      "why": "同一只票的平静日 z=-0.58:同标的一静一动,验证不是「SMCI 恒触发」",
+      "thresholds": ["SIGMA_MULTIPLIER=1.5"],
+      "expect": {"is_anomaly": false, "z_score": -0.5776, "z_tol": 0.01}
+    },
+    {
+      "id": "anom-nq-0715-calm",
+      "kind": "anomaly",
+      "polarity": "should_not_trigger",
+      "title": "NQ1! 2026-07-15 大盘平静",
+      "symbol": "NQ1!",
+      "trade_date": "2026-07-15",
+      "why": "连续品种走另一条阈值(1.75)。z=-0.71 不该触发,同时验证 is_continuous 分流没坏",
+      "thresholds": ["BENCHMARK_SIGMA=1.75"],
+      "expect": {"is_anomaly": false, "z_score": -0.7149, "z_tol": 0.01, "threshold": 1.75}
+    },
+    {
+      "id": "liq-1031-squeeze",
+      "kind": "liquidity_daily",
+      "polarity": "should_trigger",
+      "title": "2025-10-31 回购挤压:线1 应点亮全部 5 类",
+      "as_of": "2025-10-31",
+      "why": "阈值校准的锚点事件。SOFR−IORB +32bp 预警、单日跳 +18bp、RRP 191.7→518亿穿 $50B 线、RRP 跳 +326亿、SRF $50.35B。任一类掉了说明该类阈值被调坏",
+      "thresholds": ["SOFR_IORB_WARN_BP=5", "SOFR_IORB_JUMP_BP=3", "RRP_BUFFER_B=50", "RRP_JUMP_MULT=2", "SRF_FLOOR_B=1"],
+      "expect": {
+        "types_exact": ["rrp_cross", "rrp_jump", "sofr_jump", "sofr_warn", "srf"],
+        "detail_contains": ["+32bp", "+18bp", "穿越 500亿美元", "503.5亿美元"]
+      }
+    },
+    {
+      "id": "liq-1231-srf-spike",
+      "kind": "liquidity_daily",
+      "polarity": "should_trigger",
+      "title": "2025-12-31 季末 SRF 尖峰 $74.6B",
+      "as_of": "2025-12-31",
+      "why": "抬 SRF 地板到 $1B 后,季末真尖峰必须仍然点亮(这是「抗刷屏别抗掉真事件」的核心验证)",
+      "thresholds": ["SRF_FLOOR_B=1", "SRF_MAD_K=2", "SRF_BASELINE_DAYS=60"],
+      "expect": {
+        "types_include": ["srf"],
+        "detail_contains": ["746亿美元"]
+      }
+    },
+    {
+      "id": "liq-0714-microop",
+      "kind": "liquidity_daily",
+      "polarity": "should_not_trigger",
+      "title": "2026-07-14 SRF micro-op $0.101B 不得触发",
+      "as_of": "2026-07-14",
+      "why": "抬地板前 SRF>0 字面判据在近 30 日刷屏 14 天,全是 <$1B 噪声。本例 SRF=$0.101B,srf 类必须不亮(当日 sofr_jump 正常亮,不影响结论)",
+      "thresholds": ["SRF_FLOOR_B=1"],
+      "expect": {"types_exclude": ["srf"]}
+    },
+    {
+      "id": "liq-0727-microop",
+      "kind": "liquidity_daily",
+      "polarity": "should_not_trigger",
+      "title": "2026-07-27 SRF micro-op $0.02B,全线平静",
+      "as_of": "2026-07-27",
+      "why": "SRF 有量但极小、走廊与 RRP 均平静 → 整条线1 不该推任何东西",
+      "thresholds": ["SRF_FLOOR_B=1", "SOFR_IORB_WARN_BP=5", "RRP_BUFFER_B=50"],
+      "expect": {"types_empty": true, "types_exclude": ["srf"]}
+    },
+    {
+      "id": "liq-0722-calm",
+      "kind": "liquidity_daily",
+      "polarity": "should_not_trigger",
+      "title": "2026-07-22 净流动性/走廊双平静日",
+      "as_of": "2026-07-22",
+      "why": "普通交易日的基准:任何阈值放宽都会先让这天冒出触发",
+      "thresholds": ["全部线1阈值"],
+      "expect": {"types_empty": true}
+    },
+    {
+      "id": "liqw-20250108-flood",
+      "kind": "liquidity_weekly",
+      "polarity": "should_trigger",
+      "title": "2025-01-08 净流动性单周 +356.6B → 放水",
+      "as_of": "2025-01-08",
+      "why": "样本内最大单周放水,方向判定必须为「放水」;主因 RRP 下降",
+      "thresholds": ["FLAT_WOW_B=20"],
+      "expect": {"stance": "放水", "net_wow": 356.6, "wow_tol": 0.5, "driver": "逆回购RRP"}
+    },
+    {
+      "id": "liqw-20250423-drain",
+      "kind": "liquidity_weekly",
+      "polarity": "should_trigger",
+      "title": "2025-04-23 净流动性单周 -300.8B → 抽水",
+      "as_of": "2025-04-23",
+      "why": "样本内最大单周抽水,方向判定必须为「抽水」;主因 TGA 回补(须走财政季节性口径)",
+      "thresholds": ["FLAT_WOW_B=20"],
+      "expect": {"stance": "抽水", "net_wow": -300.8, "wow_tol": 0.5, "driver": "TGA"}
+    },
+    {
+      "id": "liqw-20260722-flat",
+      "kind": "liquidity_weekly",
+      "polarity": "should_trigger",
+      "title": "2026-07-22 -69.3B 仍判抽水(阈值边界之上)",
+      "as_of": "2026-07-22",
+      "why": "|周环比| 69.3B 在 FLAT_WOW_B=20 之上 → 抽水。若把持平带放宽到 >69B,本例会退化成「基本持平」,这条就是那道栅栏",
+      "thresholds": ["FLAT_WOW_B=20"],
+      "expect": {"stance": "抽水", "net_wow": -69.3, "wow_tol": 0.5}
+    },
+    {
+      "id": "conf-orcl-0713-thin",
+      "kind": "conflict",
+      "polarity": "should_trigger",
+      "title": "ORCL 2026-07-13 单薄证据 + 窗口外催化 → 应进调查",
+      "why": "历史上 ORCL 07-13 被检测器 flag 后升级 Tier2,才从多公司文里精确抽出 ORCL 专属的「信用评级下调 + FCF 转负」。本例冻结「只绑得上那篇 medium/窗口外的企业 AI 对比文」这一形态,断言 thin_evidence 与 temporal_gap 仍然会触发",
+      "thresholds": ["thin_evidence: 单引用且 impact≠high", "temporal_gap: 主因催化全在窗口外"],
+      "input": {
+        "attribution": {
+          "symbol": "ORCL",
+          "trade_date": "2026-07-13",
+          "ret_full": -0.0679,
+          "z_score": -2.5656,
+          "pattern": "sector",
+          "confidence": "medium",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "cited_news_ids": ["1783954964451"],
+          "causes": [
+            {
+              "role": "primary",
+              "text": "企业 AI 板块估值对比的讨论升温,甲骨文随板块下挫。",
+              "news_ids": ["1783954964451"]
+            }
+          ]
+        },
+        "link_result": {
+          "candidate_news": [
+            {
+              "news_id": "1783954964451",
+              "offset_min": -2.0,
+              "in_window": false,
+              "impact_level": "medium",
+              "symbols": ["WDAY", "ANET", "ORCL"],
+              "title": "Workday vs. Arista: Which Enterprise AI Stock Has More Upside Now?"
+            }
+          ]
+        },
+        "cohort": []
+      },
+      "expect": {"investigation_include": ["thin_evidence", "temporal_gap"], "compliance_exact": []}
+    },
+    {
+      "id": "conf-orcl-0713-current",
+      "kind": "conflict",
+      "polarity": "should_not_trigger",
+      "title": "ORCL 2026-07-13 当前库内形态(high 影响 + 窗口内)→ 不触发",
+      "why": "锁死当前真实状态:库里那条归因绑的是 high 影响、窗口内、tag 5 只票的 AI 债务文,sector 判定与弥散度一致 → 四条判据全不该响。任何检测器放宽会先在这里冒出误触",
+      "note": "与 conf-orcl-0713-thin 是同一天的两种输入形态。历史记录里「07-13 触发 thin_evidence + benchmark 冲突」对应的是前者那种绑定;当前库内这条绑定不触发,是输入变了不是检测器退步",
+      "thresholds": ["thin_evidence", "temporal_gap", "pattern_dispersion_mismatch"],
+      "input": {
+        "attribution": {
+          "symbol": "ORCL",
+          "trade_date": "2026-07-13",
+          "ret_full": -0.0679,
+          "z_score": -2.5656,
+          "pattern": "sector",
+          "confidence": "medium",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "cited_news_ids": ["1783971050062"],
+          "causes": [
+            {
+              "role": "primary",
+              "text": "AI相关企业债务同比飙升99%至2700亿美元,甲骨文作为主要发行方之一被点名,信用利差扩大与借贷成本上升的忧虑拖累甲骨文股价在常规交易时段大幅下挫。",
+              "news_ids": ["1783971050062"]
+            }
+          ]
+        },
+        "link_result": {
+          "candidate_news": [
+            {
+              "news_id": "1783954964451",
+              "offset_min": -2.0,
+              "in_window": false,
+              "impact_level": "medium",
+              "symbols": ["WDAY", "ANET", "ORCL"],
+              "title": "Workday vs. Arista: Which Enterprise AI Stock Has More Upside Now?"
+            },
+            {
+              "news_id": "1783971050062",
+              "offset_min": 330.0,
+              "in_window": true,
+              "impact_level": "high",
+              "symbols": ["AMZN", "GOOGL", "META", "ORCL", "TMUBMUSD10Y"],
+              "title": "AI-related debt jumped 99% over the past year. It's a 'shock to the system' for investors."
+            }
+          ]
+        },
+        "cohort": [
+          {"symbol": "ORCL", "ret_full": -0.0679, "z_score": -2.5656},
+          {"symbol": "NVDA", "ret_full": -0.0348, "z_score": -1.52},
+          {"symbol": "V", "ret_full": 0.0222, "z_score": 1.61}
+        ]
+      },
+      "expect": {"investigation_exact": [], "compliance_exact": []}
+    },
+    {
+      "id": "conf-smci-0721-zgate",
+      "kind": "conflict",
+      "polarity": "should_not_trigger",
+      "title": "SMCI 2026-07-21 量级门:同业齐动不得误标个股事件",
+      "why": "SMCI z=7.57 撞上同侪普涨日(≥3 只同向异动)。量级门(本股 |z| > 2× 同侪中位)必须豁免 benchmark_pattern_conflict —— 否则最干净的个股催化会被误升级调查",
+      "thresholds": ["benchmark_pattern_conflict: ≥3只同向 且 |z| ≤ 2×同侪中位"],
+      "input": {
+        "attribution": {
+          "symbol": "SMCI",
+          "trade_date": "2026-07-21",
+          "ret_full": 0.2865,
+          "z_score": 7.5749,
+          "pattern": "idiosyncratic",
+          "confidence": "high",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "cited_news_ids": ["n1", "n2"],
+          "causes": [
+            {"role": "primary", "text": "SMCI 盘后公布超预期财报与新一代 GPU 服务器订单。", "news_ids": ["n1"]},
+            {"role": "secondary", "text": "同日行业资本开支上修。", "news_ids": ["n2"]}
+          ]
+        },
+        "link_result": {
+          "candidate_news": [
+            {"news_id": "n1", "offset_min": 12.0, "in_window": true, "impact_level": "high", "symbols": ["SMCI"]},
+            {"news_id": "n2", "offset_min": -20.0, "in_window": true, "impact_level": "medium", "symbols": ["SMCI", "NVDA"]}
+          ]
+        },
+        "cohort": [
+          {"symbol": "SMCI", "ret_full": 0.2865, "z_score": 7.5749},
+          {"symbol": "MU", "ret_full": 0.031, "z_score": 2.02},
+          {"symbol": "AMD", "ret_full": 0.025, "z_score": 1.77},
+          {"symbol": "ORCL", "ret_full": 0.021, "z_score": 1.75}
+        ]
+      },
+      "expect": {"investigation_exact": [], "compliance_exact": []}
+    },
+    {
+      "id": "conf-cohort-fires",
+      "kind": "conflict",
+      "polarity": "should_trigger",
+      "title": "同业齐动且本股量级不突出 → benchmark_pattern_conflict 应触发",
+      "why": "量级门的反面对照:同样 3 只同向异动,但本股 z=1.9 与同侪中位相当 → 判 idiosyncratic 站不住,必须进调查。没有这条,量级门可以被无限放宽而不被发现",
+      "thresholds": ["benchmark_pattern_conflict"],
+      "input": {
+        "attribution": {
+          "symbol": "AMD",
+          "trade_date": "2026-06-11",
+          "ret_full": 0.028,
+          "z_score": 1.9,
+          "pattern": "idiosyncratic",
+          "confidence": "medium",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "cited_news_ids": ["m1", "m2"],
+          "causes": [
+            {"role": "primary", "text": "AMD 公布新一代服务器 CPU 的量产进度。", "news_ids": ["m1"]},
+            {"role": "secondary", "text": "费城半导体指数当日走强。", "news_ids": ["m2"]}
+          ]
+        },
+        "link_result": {
+          "candidate_news": [
+            {"news_id": "m1", "offset_min": 5.0, "in_window": true, "impact_level": "high", "symbols": ["AMD", "INTC"]},
+            {"news_id": "m2", "offset_min": -15.0, "in_window": true, "impact_level": "medium", "symbols": ["AMD", "NVDA", "MU"]}
+          ]
+        },
+        "cohort": [
+          {"symbol": "AMD", "ret_full": 0.028, "z_score": 1.9},
+          {"symbol": "MU", "ret_full": 0.022, "z_score": 1.91},
+          {"symbol": "NVDA", "ret_full": 0.019, "z_score": 1.7}
+        ]
+      },
+      "expect": {"investigation_include": ["benchmark_pattern_conflict"]}
+    },
+    {
+      "id": "conf-number-flag",
+      "kind": "conflict",
+      "polarity": "should_trigger",
+      "title": "数字护栏命中 → 必须进调查",
+      "why": "number_flag 是事实性错误,严重性 high,不能只在日报上打个标就放过",
+      "thresholds": ["number_flag"],
+      "input": {
+        "attribution": {
+          "symbol": "SMCI",
+          "trade_date": "2026-05-28",
+          "ret_full": 0.09,
+          "z_score": 2.87,
+          "pattern": "idiosyncratic",
+          "confidence": "high",
+          "insufficient_info": 0,
+          "number_flag": 1,
+          "number_hits": ["$600 billion"],
+          "cited_news_ids": ["k1", "k2"],
+          "causes": [
+            {"role": "primary", "text": "公司公布获得 $600 billion 的 AI 服务器订单。", "news_ids": ["k1"]},
+            {"role": "secondary", "text": "同日公布产能扩张。", "news_ids": ["k2"]}
+          ]
+        },
+        "link_result": {
+          "candidate_news": [
+            {"news_id": "k1", "offset_min": 3.0, "in_window": true, "impact_level": "high", "symbols": ["SMCI"]},
+            {"news_id": "k2", "offset_min": 8.0, "in_window": true, "impact_level": "high", "symbols": ["SMCI"]}
+          ]
+        },
+        "cohort": []
+      },
+      "expect": {"investigation_include": ["number_flag"]}
+    },
+    {
+      "id": "conf-insufficient",
+      "kind": "conflict",
+      "polarity": "should_trigger",
+      "title": "insufficient_info → 最强调查信号,且短路后续判据",
+      "why": "无 causes 时后续信号无从计算,检测器必须早退且只报这一条(防止在空 causes 上算出一堆噪声触发)",
+      "thresholds": ["insufficient_info(早退)"],
+      "input": {
+        "attribution": {
+          "symbol": "NQ1!",
+          "trade_date": "2026-06-05",
+          "ret_full": -0.031,
+          "z_score": -4.82,
+          "pattern": "unclear",
+          "confidence": null,
+          "insufficient_info": 1,
+          "number_flag": 0,
+          "cited_news_ids": [],
+          "causes": []
+        },
+        "link_result": {"candidate_news": []},
+        "cohort": []
+      },
+      "expect": {"investigation_exact": ["insufficient_info"], "compliance_exact": []}
+    },
+    {
+      "id": "conf-compliance-track",
+      "kind": "conflict",
+      "polarity": "should_trigger",
+      "title": "合规轨道:越线措辞进 compliance 而非 investigation",
+      "why": "两轨道不能混:措辞越线的处置是改写,不是升级调查。这条锁住轨道归属(顺带验证 conflict_detector 用的是当前红线词表)",
+      "thresholds": ["redline_forward / redline_advice"],
+      "input": {
+        "attribution": {
+          "symbol": "MU",
+          "trade_date": "2026-06-24",
+          "ret_full": 0.041,
+          "z_score": 1.85,
+          "pattern": "idiosyncratic",
+          "confidence": "high",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "cited_news_ids": ["p1", "p2"],
+          "causes": [
+            {"role": "primary", "text": "公司公布季度业绩,预计下季度营收将继续增长,目标价看至 300 美元。", "news_ids": ["p1"]},
+            {"role": "secondary", "text": "同日签署长期供应协议。", "news_ids": ["p2"]}
+          ]
+        },
+        "link_result": {
+          "candidate_news": [
+            {"news_id": "p1", "offset_min": 2.0, "in_window": true, "impact_level": "high", "symbols": ["MU"]},
+            {"news_id": "p2", "offset_min": 6.0, "in_window": true, "impact_level": "high", "symbols": ["MU"]}
+          ]
+        },
+        "cohort": []
+      },
+      "expect": {
+        "compliance_exact": ["redline_advice", "redline_forward"],
+        "investigation_exclude": ["redline_advice", "redline_forward"]
+      }
+    }
+  ]
+}

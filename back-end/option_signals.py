@@ -321,14 +321,21 @@ def _phrase(s: dict) -> tuple[str | None, bool, list[str]]:
 
     phrase = " · ".join(parts) + f"  〔样本{s['n_history']}天〕"
 
-    # forward 兜底:attribution 的通用扫描 + 期权专属扫描
+    hits = scan_forward(phrase)
+    return (None if hits else phrase), bool(hits), hits
+
+
+def scan_forward(phrase: str) -> list[str]:
+    """期权措辞的前瞻扫描 = attribution 通用词表 ∪ 期权专属词表。
+
+    抽成独立函数供 eval harness(Layer 1 红线回归)直接调,避免 harness 复制词表。
+    """
     try:
         import attribution
         hits = attribution._scan_forward(phrase)
     except Exception:  # noqa: BLE001 — 兜底不该因 import 失败而炸
         hits = []
-    hits = sorted(set(hits) | {m.group(0) for m in _OPT_FORWARD_RE.finditer(phrase)})
-    return (None if hits else phrase), bool(hits), hits
+    return sorted(set(hits) | {m.group(0) for m in _OPT_FORWARD_RE.finditer(phrase)})
 
 
 if __name__ == "__main__":

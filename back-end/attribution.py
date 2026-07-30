@@ -50,8 +50,7 @@ _WHITELIST = [
 ]
 
 # 第 3 层·建议类:只留言语行为明确的句式,几乎不可能是描述性用法 → 零假阳性目标。
-# 注意:「目标价/price target」已移除——分析师上调/下调目标价是【已发生事件】,是合法归因
-#   催化(ORCL 7/21 Mizuho 研报),归因陈述"某行上调了目标价"是事实不是建议。
+# 「目标价/price target」不能一律放行也不能一律拦(见下方 _PT_* 的两分处理)。
 _ADVICE_TERMS = [
     r"\bgo short\b", r"\bgo long\b", r"\bshould (buy|sell|short|long)\b",
     r"\brecommend\w*\b", r"\bbuy the dip\b", r"\brating: (buy|sell)\b", r"\b(buy|sell) rating\b",
@@ -69,8 +68,30 @@ _FORWARD_TERMS = [
     "势必", "料将", "将会", "将于", "将继续", "会继续", "会上涨", "会下跌",
 ]
 
+# 目标价:分两种,靠「有没有已发生的调价动作」区分,不能一刀切。
+#   合法(不 flag):**分析师已发生的调价动作**——"瑞银上调美光目标价至1625"(MU 05-26)、
+#     "Mizuho raised its price target to $325"(ORCL 07-21)。这是归因催化,是事实。
+#   越线(flag):**把目标价当自己的判断给出**——"目标价看至1800""price target $250"。
+#     那是投资建议,不是对已发生事件的陈述。
+# 做法:先中和掉「动作+目标价」的组合,残留的目标价 = 没有动作主体在给价 = 自己在给价。
+_PT_ACTION_CN = r"上调|下调|调升|调降|上修|下修|调高|调低|维持|重申|上修至|砍至"
+_PT_ACTION_EN = (r"raise[sd]?|rais(?:ing)|lift(?:s|ed|ing)?|cut(?:s)?|lower(?:s|ed|ing)?|"
+                 r"hike[sd]?|trim(?:s|med)?|reiterate[sd]?|maintain(?:s|ed)?|boost(?:s|ed)?|"
+                 r"slash(?:es|ed)?|rais(?:ed)?")
+_PT_REPORTED_TERMS = [
+    # 动作与「目标价」之间允许夹标的名/顿号枚举(上调了AMD、Arm和英特尔的目标价),
+    # 但不跨小句(,,。;; 是边界)——否则"上调了指引,目标价看至1800"会被整句放行。
+    rf"({_PT_ACTION_CN})[^,,。;;\n]{{0,18}}?(目标价|目标股价)",       # 上调美光目标价
+    rf"(目标价|目标股价)[^,,。;;\n]{{0,20}}?({_PT_ACTION_CN})",       # 目标价从535上调至1625
+    rf"\b({_PT_ACTION_EN})\b[^.。\n]{{0,40}}?\b(price target|target price)\b",   # raised its price target
+    rf"\b(price target|target price)\b[^.。\n]{{0,25}}?\b({_PT_ACTION_EN})\b",
+]
+_PT_TERMS = [r"目标价", r"目标股价", r"\bprice target\b", r"\btarget price\b"]
+
 _ADVICE_RE = re.compile("|".join(_ADVICE_TERMS), re.IGNORECASE)
 _FORWARD_RE = re.compile("|".join(_FORWARD_TERMS), re.IGNORECASE)
+_PT_REPORTED_RE = re.compile("|".join(_PT_REPORTED_TERMS), re.IGNORECASE)
+_PT_RE = re.compile("|".join(_PT_TERMS), re.IGNORECASE)
 
 
 # ── attributions 表 ───────────────────────────────────────────────────
@@ -236,7 +257,11 @@ def _neutralize_whitelist(text: str) -> str:
 
 def _scan_advice(text: str) -> list[str]:
     cleaned = _neutralize_whitelist(text)
-    return sorted(set(m.group(0).lower() for m in _ADVICE_RE.finditer(cleaned)))
+    hits = {m.group(0).lower() for m in _ADVICE_RE.finditer(cleaned)}
+    # 目标价:中和掉「已发生的调价动作」后仍残留 → 是自己在给目标价 = 建议类越线
+    pt_left = _PT_REPORTED_RE.sub(" ", cleaned)
+    hits |= {m.group(0).lower() for m in _PT_RE.finditer(pt_left)}
+    return sorted(hits)
 
 
 def _scan_forward(text: str) -> list[str]:
