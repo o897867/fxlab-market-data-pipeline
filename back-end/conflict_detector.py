@@ -48,6 +48,21 @@ def detect_conflicts(attribution_row: dict, link_result: dict | None, cohort: li
         compliance.append({"type": "redline_forward", "severity": "medium", "detail": f"前瞻类措辞:{fwd}"})
 
     # ── 调查轨道 ──
+    # A0. web 档:证据来自联网补搜,不是库内新闻。库内口径的判据(单薄引用/时点窗口/
+    #     弥散度)全部无从计算,硬套只会把每条 web 档都推去 Tier2——而 Tier2 的工具只搜
+    #     本地库,搜不到任何新东西。这里只保留与证据源无关的判据。
+    if a.get("evidence_tier") == "web":
+        if a.get("number_flag"):
+            investigation.append({"type": "number_flag", "severity": "high",
+                                  "detail": f"数字疑似幻觉:{a.get('number_hits')}"})
+        if a.get("confidence") == "low":
+            investigation.append({"type": "low_confidence", "severity": "medium",
+                                  "detail": "模型置信度=low(证据来自联网补搜)"})
+        if not _as_list(a.get("web_sources")):
+            investigation.append({"type": "thin_evidence", "severity": "high",
+                                  "detail": "标为 web 档但无任何搜索来源"})
+        return {"compliance": compliance, "investigation": investigation}
+
     # A. insufficient_info(LLM 自认新闻不足)——最强调查信号
     if a.get("insufficient_info"):
         investigation.append({"type": "insufficient_info", "severity": "high",

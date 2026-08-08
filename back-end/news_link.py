@@ -171,7 +171,8 @@ def format_report(linked: list[dict]) -> str:
 
 if __name__ == "__main__":
     import sys
-    WATCHLIST = ["MU", "ORCL", "SMCI", "GOOGL", "META", "AMD", "NVDA", "NQ1!", "ES1!"]
+    import watchlist as _wl
+    WATCHLIST = _wl.WATCHLIST      # 单一来源(别再抄一份,抄了就会漏新加的票)
     date = sys.argv[1] if len(sys.argv) > 1 else None
     linked = link_scan(WATCHLIST, trade_date=date)
     print(format_report(linked))

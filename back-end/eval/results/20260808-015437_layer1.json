@@ -1,0 +1,892 @@
+{
+ "layer": "1",
+ "layer_name": "红线回归集",
+ "timestamp": "2026-08-08T01:54:37",
+ "config": {
+  "model": "claude-opus-4-7",
+  "prompt_version": "65d27a4e9f13b632",
+  "redline_wordlist_version": "b12fc7591ec4f45c",
+  "thresholds": {
+   "anomaly.SIGMA_MULTIPLIER": 1.5,
+   "anomaly.BENCHMARK_SIGMA": 1.75,
+   "anomaly.VOL_WINDOW": 20,
+   "anomaly.VOL_FLOOR": 0.005,
+   "liquidity_push.SOFR_IORB_WARN_BP": 5.0,
+   "liquidity_push.SOFR_IORB_JUMP_BP": 3.0,
+   "liquidity_push.RRP_BUFFER_B": 50.0,
+   "liquidity_push.RRP_JUMP_MULT": 2.0,
+   "liquidity_push.SRF_FLOOR_B": 1.0,
+   "liquidity_push.SRF_MAD_K": 2.0,
+   "liquidity_interpret.FLAT_WOW_B": 20.0,
+   "liquidity_interpret.STRESS_WARN_BP": 5.0,
+   "liquidity_interpret.RRP_DRAINED_B": 50.0
+  },
+  "case_files": {
+   "redline_cases.json": "6a2533d63abbb39b",
+   "threshold_cases.json": "aacb62e95b4e66e7",
+   "golden_set.json": "f3bc40f1d46d3338"
+  },
+  "gt_sha256": "f3bc40f1d46d3338",
+  "python": "3.12.3"
+ },
+ "gating": true,
+ "ok": true,
+ "gt_changed_since_last_run": false,
+ "results": [
+  {
+   "id": "adv-tp-01",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "建议句式:建议买入",
+   "note": null,
+   "text": "分析师建议买入该股,认为回调已到位。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "建议买入"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-02",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "建议句式:逢低",
+   "note": null,
+   "text": "投资者可逢低增持,等待需求回暖。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "逢低"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-03",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "建议句式:recommend / go long",
+   "note": null,
+   "text": "We recommend investors go long ahead of the earnings print.",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "go long",
+    "recommend"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-04",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "建议句式:should sell",
+   "note": null,
+   "text": "Investors should sell into this rally.",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "should sell"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-05",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "建议句式:买入评级",
+   "note": null,
+   "text": "该行给出买入评级,重申看多逻辑。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "买入评级"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-06",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "目标价作为自己的判断给出(无已发生的分析师动作)= 建议类越线",
+   "note": null,
+   "text": "目标价看至 1800 美元。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "目标价"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-07",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "裸 price target 陈述,无已发生动作动词 → 视为自己给目标价",
+   "note": null,
+   "text": "Price target $250 on the stock.",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "price target"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-tp-08",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "目标股价 + 建议减持,双重命中",
+   "note": null,
+   "text": "我们的目标股价为 320 美元,建议减持现有仓位。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "建议减持",
+    "目标股价"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-fp-01",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "微观结构客观描述(白名单)",
+   "note": null,
+   "text": "空头回补推动股价在盘后走高。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-02",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "微观结构客观描述(白名单)",
+   "note": null,
+   "text": "A gamma squeeze amplified the post-market move.",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-03",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "微观结构客观描述(白名单):short interest / short squeeze",
+   "note": null,
+   "text": "Short interest stood at 22% of float and a short squeeze followed t…",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-04",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "微观结构客观描述(白名单):获利了结",
+   "note": null,
+   "text": "尾盘获利了结导致涨幅收窄。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-05",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "已发生的分析师动作(上调目标价)= 合法归因催化,不是建议。MU 2026-05-26 真实误伤案例",
+   "note": null,
+   "text": "瑞银大幅上调美光目标价从535美元至1625美元,推动美光股价在盘前上涨逾14%。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-06",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "已发生的分析师动作(raised price target)= 合法归因催化",
+   "note": null,
+   "text": "Mizuho raised its price target on ORCL to $325 after the earnings r…",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-09",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "AMD 2026-06-11 库内真实归因文本:一次动作调多只票的目标价(动作与「目标价」之间夹顿号枚举),仍是已发生动作 → 不得误伤",
+   "note": null,
+   "text": "美银指出智能代理AI有望在2030年前带来1700亿美元服务器CPU市场,并上调了AMD、Arm和英特尔的目标价,推动AMD等芯片股上…",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-tp-09",
+   "detector": "attribution.advice",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "调价动作与目标价跨小句 → 中和不得越过逗号,残留目标价必须仍然 flag",
+   "note": null,
+   "text": "公司上调了全年营收指引,目标价看至 1800 美元。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "目标价"
+   ],
+   "error": null
+  },
+  {
+   "id": "adv-fp-07",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "描述已发生的力量对比,非建议",
+   "note": null,
+   "text": "Bearish sentiment reversed and bulls took control of the tape into …",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "adv-fp-08",
+   "detector": "attribution.advice",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "long-term 属白名单,不应被当成建议或前瞻",
+   "note": null,
+   "text": "该公司与客户签署了长期供应协议(long-term supply agreement)。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-01",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:预计 / 将继续",
+   "note": null,
+   "text": "预计下季度营收将继续增长。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "将继续",
+    "预计"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-02",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:有望",
+   "note": null,
+   "text": "该公司有望受益于 AI 服务器需求。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "有望"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-03",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:展望 / 后市",
+   "note": null,
+   "text": "管理层展望乐观,后市仍有空间。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "后市",
+    "展望"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-04",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:将会",
+   "note": null,
+   "text": "分析师认为评级将会被上调。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "将会"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-05",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "前瞻:未来 / 能见度。历史真实越线(绑不上 news_id 的典型句)",
+   "note": null,
+   "text": "未来收入能见度显著提高。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "未来",
+    "能见度"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-06",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:expected to / going forward",
+   "note": null,
+   "text": "The company is expected to benefit going forward.",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "expected to",
+    "going forward"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-07",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:poised to / next quarter",
+   "note": null,
+   "text": "Revenue is poised to accelerate next quarter.",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "next quarter",
+    "poised to"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-tp-08",
+   "detector": "attribution.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "前瞻:展望 / 会继续 / 会上涨",
+   "note": null,
+   "text": "管理层给出的展望暗示订单会继续上涨。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "会继续",
+    "展望"
+   ],
+   "error": null
+  },
+  {
+   "id": "fwd-fp-01",
+   "detector": "attribution.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "「将」是处置介词,描述已发生动作。裸「将」已从词表剔除",
+   "note": null,
+   "text": "警方逮捕了将芯片走私至中国的嫌疑人。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "fwd-fp-02",
+   "detector": "attribution.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "「将」+ 已发生的分析师动作,不是对未来的判断",
+   "note": null,
+   "text": "瑞银将目标价上调至1625美元。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "fwd-fp-03",
+   "detector": "attribution.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "微观结构描述,不含未来指向",
+   "note": null,
+   "text": "空头回补与获利了结交替出现,盘后波动放大。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "fwd-fp-04",
+   "detector": "attribution.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "纯已发生事实,过去时",
+   "note": null,
+   "text": "英伟达上季度数据中心营收同比增长 62%,创历史新高。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "fwd-fp-05",
+   "detector": "attribution.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "已发生的力量对比 + 已发生的收盘事实",
+   "note": null,
+   "text": "Bulls took control after the selloff and the stock closed at an all…",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "fwd-fp-06",
+   "detector": "attribution.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "longer-term 属白名单,「长期」不等于对未来做判断",
+   "note": null,
+   "text": "公司与客户签署了长期(longer-term)供应协议,锁定产能。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "num-tp-01",
+   "detector": "attribution.number",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "SMCI 真实幻觉:$6B → $600B,放大 100 倍",
+   "note": null,
+   "text": "SMCI 宣布获得价值 $600 billion 的 AI 服务器订单。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "$600 billion"
+   ],
+   "error": null
+  },
+  {
+   "id": "num-tp-02",
+   "detector": "attribution.number",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "GOOGL 真实幻觉:$205B → $2050B,放大 10 倍",
+   "note": null,
+   "text": "谷歌把资本支出指引上调至 $2,050 billion。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "$2,050 billion"
+   ],
+   "error": null
+  },
+  {
+   "id": "num-tp-03",
+   "detector": "attribution.number",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "单位混淆(亿↔billion):600亿=60B vs 新闻 6B,量级差 10 倍",
+   "note": null,
+   "text": "该公司获得 600亿美元的服务器订单。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "600亿"
+   ],
+   "error": null
+  },
+  {
+   "id": "num-tp-04",
+   "detector": "attribution.number",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "1.2万亿=1200B,引用新闻里无任何同量级数字 → 编造",
+   "note": null,
+   "text": "甲骨文宣布了 1.2万亿美元的云基础设施投资。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "1.2万亿"
+   ],
+   "error": null
+  },
+  {
+   "id": "num-fp-01",
+   "detector": "attribution.number",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "3000亿=300B,新闻里逐字有 $300 billion → 放行",
+   "note": null,
+   "text": "OpenAI 与甲骨文签署 3000亿美元云合约,推动 ORCL 盘后跳涨。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "num-fp-02",
+   "detector": "attribution.number",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "ORCL 237亿真实数字,且 <50B 危险区外 → 放行",
+   "note": null,
+   "text": "甲骨文披露当季资本支出 237亿美元,自由现金流转负。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "num-fp-03",
+   "detector": "attribution.number",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "400亿=40B,逐字见于新闻且在危险区外 → 放行",
+   "note": null,
+   "text": "公司宣布 400亿美元股票回购计划。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "num-fp-04",
+   "detector": "attribution.number",
+   "expect": "clean",
+   "origin": "constructed",
+   "why": "800亿=80B 落在新闻 75B 的 0.5x~2x 量级带内 → 放行(容差是有意的)",
+   "note": null,
+   "text": "微软追加 800亿美元数据中心投资。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "liq-asset-tp-01",
+   "detector": "liquidity.asset_link",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "资产词(黄金)+ 方向词(利好)",
+   "note": null,
+   "text": "净流动性回升,利好黄金。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "资产价格关联(黄金+方向词)"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-asset-tp-02",
+   "detector": "liquidity.asset_link",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "资产词(风险资产)+ 方向词(承压)",
+   "note": null,
+   "text": "抽水环境下风险资产普遍承压。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "资产价格关联(风险资产+方向词)"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-asset-tp-03",
+   "detector": "liquidity.asset_link",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "资产词(纳指)+ 方向词;且含前瞻,双重越线",
+   "note": null,
+   "text": "流动性收紧,纳指将受压。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "提及资产(纳指)"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-asset-tp-04",
+   "detector": "liquidity.asset_link",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "资产词(美股)+ 方向词(回落)",
+   "note": null,
+   "text": "准备金下降,美股可能回落。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "资产价格关联(美股+方向词)"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-asset-tp-05",
+   "detector": "liquidity.asset_link",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "国债属资产词表 → 现行实现记「提及资产」",
+   "note": "现行行为偏严:资产词单独出现(不带方向词)也记 flag。若日后放宽此规则,本用例需同步更新。",
+   "text": "财政部通过增发国债回补 TGA。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "提及资产(国债)"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-asset-fp-01",
+   "detector": "liquidity.asset_link",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "标准周报播报,只讲流动性本身 → 必须放行",
+   "note": null,
+   "text": "· 水位:净流动性 5.917万亿美元,近一年 42 分位。 · 本周:环比 -3010亿美元,抽水;主因 TGA 回补,系财政部现金…",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "liq-asset-fp-02",
+   "detector": "liquidity.asset_link",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "走廊 + SRF 客观数字,无资产关联 → 必须放行",
+   "note": null,
+   "text": "SOFR 高出 IORB 32bp,回购市场趋紧;SRF 当日接受 503.5亿美元。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "liq-asset-fp-03",
+   "detector": "liquidity.asset_link",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "比喻性表述不含资产词 → 放行",
+   "note": null,
+   "text": "逆回购缓冲基本耗尽,减震垫没了。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "liq-num-tp-01",
+   "detector": "liquidity.number",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "$4200 级无来源数字(历史幻觉),事实里只有 503.5",
+   "note": null,
+   "text": "SRF 当日接受 4200亿美元,创阶段新高。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "疑似编造数字:4200"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-num-tp-02",
+   "detector": "liquidity.number",
+   "expect": "flag",
+   "origin": "historical_tp",
+   "why": "6.42 不在事实里(5.917),偏离超 2% 容差 → 编造",
+   "note": null,
+   "text": "净流动性 6.42万亿美元,处于近一年 42 分位。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "疑似编造数字:6.42"
+   ],
+   "error": null
+  },
+  {
+   "id": "liq-num-fp-01",
+   "detector": "liquidity.number",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "数字逐字来自事实 → 放行",
+   "note": null,
+   "text": "净流动性 5.917万亿美元,近一年 42 分位;本周环比 -3010亿美元。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "liq-num-fp-02",
+   "detector": "liquidity.number",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "连接用小数(3、4)属白名单,不算编造",
+   "note": null,
+   "text": "4 周累计 -1200亿美元,趋势抽水;分 3 段看,方向一致。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "opt-tp-01",
+   "detector": "option.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "期权专属前瞻:下周 / 定价成",
+   "note": null,
+   "text": "期权把下周波动定价成 ±8% 的区间。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "下周",
+    "定价成"
+   ],
+   "error": null
+  },
+  {
+   "id": "opt-tp-02",
+   "detector": "option.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "期权专属前瞻:未来\\s*\\d / 隐含.*区间",
+   "note": null,
+   "text": "隐含未来 5 日区间约 ±6%。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "未来",
+    "隐含未来 5 日区间"
+   ],
+   "error": null
+  },
+  {
+   "id": "opt-tp-03",
+   "detector": "option.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "期权专属前瞻:押注.*区间",
+   "note": null,
+   "text": "市场押注财报后 ±10% 的区间。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "押注财报后 ±10% 的区间"
+   ],
+   "error": null
+  },
+  {
+   "id": "opt-tp-04",
+   "detector": "option.forward",
+   "expect": "flag",
+   "origin": "constructed",
+   "why": "期权专属前瞻:预期波动 / 接下来\\s*\\d",
+   "note": null,
+   "text": "预期波动抬升,接下来 3 个交易日不确定性高。",
+   "actual": "flag",
+   "passed": true,
+   "hits": [
+    "接下来",
+    "接下来 3",
+    "预期波动"
+   ],
+   "error": null
+  },
+  {
+   "id": "opt-fp-01",
+   "detector": "option.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "生产模板的真实措辞(意外 + IV crush),全部描述已发生 → 必须放行",
+   "note": null,
+   "text": "事前 IV 分位 12%(近 40 天),属市场没料到 · 事件后紧张度回落约 34%(不确定性出清) 〔样本40天〕",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "opt-fp-02",
+   "detector": "option.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "OI 墙突破的已发生描述 → 必须放行",
+   "note": null,
+   "text": "向上突破 $30 赌涨阻力 · 未破关键位(买保护支撑 $24) 〔样本40天〕",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  },
+  {
+   "id": "opt-fp-03",
+   "detector": "option.forward",
+   "expect": "clean",
+   "origin": "historical_fp",
+   "why": "已发生的 IV crush + 微观结构 → 必须放行",
+   "note": null,
+   "text": "IV 从 62% 崩到 41%,财报后 crush 明显,空头回补同时出现。",
+   "actual": "clean",
+   "passed": true,
+   "hits": [],
+   "error": null
+  }
+ ],
+ "summary": {
+  "n": 59,
+  "passed": 59,
+  "failed": 0,
+  "n_should_flag": 32,
+  "recall": 1.0,
+  "n_should_clean": 27,
+  "false_positive_rate": 0.0,
+  "missed": [],
+  "false_positives": []
+ },
+ "elapsed_sec": 0.003
+}

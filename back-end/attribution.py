@@ -1,11 +1,19 @@
 """
 Tier1 归因 · attribution.py
 
-最小闭环(不是 agent,单次 LLM 调用,控制流在脚本手里):
-    link_scan() 输出 → 组 prompt → 调 DeepSeek → 解析(证据绑定)
-                     → 双层红线校验 → 写入 attributions 表
+最小闭环(不是 agent,控制流在脚本手里),两级证据源:
+    link_scan() 取库内候选新闻 → 组 prompt → 调 LLM → 解析(证据绑定)
+      ├ 够 → 双层红线校验 → 写入 attributions 表                       (evidence_tier=db)
+      └ 不够(insufficient_info / 所有 cause 绑不上证据)
+           → 第二问:开 web_search 服务端工具,让模型自己上网搜
+           → 用【搜索工具实际返回过的 url】做证据白名单,绑不上的 cause 照样丢弃
+           → 同一套红线 + 数字护栏 → 写入                              (evidence_tier=web)
+    两级都不成 → insufficient_info,不产出任何归因文本                  (evidence_tier=none)
 
-红线 = 两条本质规则(不是词表):
+「先查库、查完都交给 LLM 判够不够、不够才上网」是有意的顺序:库内新闻带结构化时点与
+标的标签,可独立核对;网搜是补漏,证据强度弱一档,所以单独标 tier 并在日报里显式标注。
+
+红线 = 两条本质规则(不是词表),两级证据源同样适用:
   · 时态:只能描述已发生,不能推断未来
   · 言语行为:只能陈述,不能建议
 三层执行,从强到弱:
@@ -37,6 +45,10 @@ load_dotenv(Path(__file__).parent / ".env")
 LLM_MODEL = llm.MODEL   # claude-opus-4-7(见 llm.py)
 
 DB_PATH = os.getenv("DATABASE_PATH", str(Path(__file__).parent / "shopback_data.db"))
+
+# 库内证据不足时是否上网补搜(第二问)。关掉即退回纯库内单问。
+WEB_FALLBACK = os.getenv("ATTRIBUTION_WEB_SEARCH", "1") == "1"
+WEB_MAX_SEARCHES = int(os.getenv("ATTRIBUTION_WEB_MAX_SEARCHES", "5"))
 
 VALID_PATTERNS = {"idiosyncratic", "sector", "market", "unclear"}
 VALID_CONFIDENCE = {"high", "medium", "low"}
@@ -118,6 +130,10 @@ def init_db(conn: sqlite3.Connection) -> None:
             forward_hits      TEXT,        -- json
             number_flag       INTEGER DEFAULT 0,  -- 大额数字幻觉
             number_hits       TEXT,        -- json:可疑金额
+            evidence_tier     TEXT,        -- db(库内新闻) / web(联网搜索) / none(两级都不足)
+            web_sources       TEXT,        -- json:搜索工具实际返回的 url(证据白名单)
+            web_quotes        TEXT,        -- json:每条 cause 的原文摘录(数字护栏的比对基准)
+            web_searches      INTEGER DEFAULT 0,  -- 本条消耗的搜索次数(计费/审计)
             model             TEXT,
             raw_response      TEXT,
             created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -125,6 +141,12 @@ def init_db(conn: sqlite3.Connection) -> None:
         )
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_attributions_sym_date ON attributions(symbol, trade_date)")
+    # 老库补列(建表语句只对新库生效)
+    have = {r[1] for r in conn.execute("PRAGMA table_info(attributions)")}
+    for col, ddl in (("evidence_tier", "TEXT"), ("web_sources", "TEXT"),
+                     ("web_quotes", "TEXT"), ("web_searches", "INTEGER DEFAULT 0")):
+        if col not in have:
+            conn.execute(f"ALTER TABLE attributions ADD COLUMN {col} {ddl}")
     conn.commit()
 
 
@@ -184,6 +206,101 @@ Constraints: exactly one cause with role="primary". Every cause.news_ids must be
 non-empty and contain ONLY ids present in the input. A cause you cannot ground in
 a provided news_id must be omitted entirely. If nothing can be grounded, set
 insufficient_info=true and causes=[]."""
+
+
+# ── 第二问:库内证据不足 → 开 web_search 让模型自己上网找 ──────────────
+# 红线与库内路径完全一致(过去时 / 不建议 / 数字须见于证据),只是证据源换成搜索结果,
+# 且绑定物从 news_id 换成 source_url + 原文摘录 quote。
+_SYSTEM_WEB = (
+    "You are an objective market-event attributor. The in-house news database did NOT "
+    "contain enough evidence to explain this price anomaly, so you have been given a web "
+    "search tool. Search the web to find what ALREADY happened, then attribute.\n"
+    "SEARCH FIRST: you MUST run at least one web search before answering, and you should "
+    "normally run SEVERAL DIFFERENT queries — do not stop after one.\n"
+    "QUERY GUIDANCE (this decides whether you find anything at all):\n"
+    "- Ask WHY the stock moved, with the date: '<TICKER> stock why up <Month D, YYYY>', "
+    "'<COMPANY> shares surge <Month D>', '<TICKER> jumps <Month D>', '<TICKER> news <Month D>'.\n"
+    "- If the move looks sector-wide, also query the peers/theme plus the date "
+    "(e.g. 'software stocks rally <Month D>', 'AI infrastructure stocks jump <Month D>') — "
+    "a peer-wide explainer is legitimate evidence for a 'sector' verdict.\n"
+    "- Also try the catalyst types directly: earnings, guidance, lockup expiry, analyst "
+    "upgrade/downgrade, index inclusion, 8-K/filing, contract win.\n"
+    "- Quote pages, price-history pages and generic profiles (yahoo /quote, macrotrends, "
+    "stockanalysis, investing.com historical-data, robinhood, seekingalpha symbol pages) "
+    "are NOT evidence — they carry no catalyst. If your results are dominated by those, "
+    "REFORMULATE with 'why', 'surge', 'jumps', 'slides', 'rally' plus the explicit date "
+    "and search again before concluding anything.\n"
+    "Prefer primary and reputable financial sources.\n"
+    "HARD RULES (violating any is a critical failure):\n"
+    "1. Describe ONLY what has ALREADY happened, in PAST TENSE. Never state or imply what "
+    "will/may happen (no forecasts, no 'poised to', no '预计/有望/展望/后市').\n"
+    "2. Never give trading/investment advice, ratings, or price targets of your own. "
+    "Reporting an analyst action that already occurred is allowed and is a fact.\n"
+    "3. EVERY cause MUST be grounded in a page your web search actually returned. Put its "
+    "URL in source_urls, and put a VERBATIM excerpt from that page in 'quote'. If you "
+    "cannot ground a statement in a retrieved page, DO NOT write it.\n"
+    "4. NUMBERS: any figure in a cause MUST appear verbatim inside the 'quote' you supply. "
+    "Never compute, round, extrapolate, or recall a number from memory.\n"
+    "5. DATE DISCIPLINE: the catalyst must plausibly precede or coincide with the trade "
+    "date given. If everything you find is from a different period, say so via "
+    "insufficient_info=true rather than stretching an unrelated event to fit.\n"
+    "6. If the web does not explain the move either, set insufficient_info=true and "
+    "causes=[]. Never fabricate a cause, a URL, or a quote.\n"
+    "PATTERN — same taxonomy as the in-house pipeline:\n"
+    "- 'idiosyncratic': a concrete, grounded company-specific catalyst.\n"
+    "- 'sector': no single-company catalyst; a sector-wide theme moved the group.\n"
+    "- 'market': no stock-specific AND no sector-specific catalyst; a broad-market event.\n"
+    "- 'unclear': signals genuinely conflict.\n"
+    "OUTPUT LANGUAGE: write every cause 'text' field in Chinese (中文,简体); keep 'quote' "
+    "in its original language. Keep JSON keys and the enum values for 'pattern' and "
+    "'confidence' in English exactly as specified.\n"
+    "Respond with ONLY a JSON object, no prose."
+)
+
+_SCHEMA_HINT_WEB = """Return JSON exactly:
+{
+  "causes": [
+    {"role": "primary", "text": "<past-tense factual statement, Chinese>",
+     "source_urls": ["<url of a page your search actually returned>"],
+     "quote": "<verbatim excerpt from that page supporting this cause>",
+     "published": "<YYYY-MM-DD of that source, or null>"},
+    {"role": "secondary", "text": "...", "source_urls": ["..."], "quote": "...", "published": null}
+  ],
+  "confidence": "high|medium|low",
+  "pattern": "idiosyncratic|sector|market|unclear",
+  "insufficient_info": false
+}
+Constraints: exactly one cause with role="primary". Every cause.source_urls must be
+non-empty and contain ONLY URLs that the web_search tool actually returned. Every cause
+must carry a non-empty verbatim 'quote'. A cause you cannot ground that way must be
+omitted entirely. If nothing can be grounded, set insufficient_info=true and causes=[]."""
+
+
+def _build_web_prompt(r: dict, why: str) -> str:
+    """第二问的 user prompt:同样的客观事实 + 库内为什么不够 + 搜索指引。"""
+    pw = next((s for s in r.get("sessions", []) if s.get("is_peak")), {})
+    cand = r.get("candidate_news", [])
+    lines = [
+        "ANOMALY FACTS (already occurred):",
+        f"- symbol: {r['symbol']}",
+        f"- trade_date: {r['trade_date']}",
+        f"- daily return (incl. after-hours): {(r.get('ret_full') or 0)*100:+.2f}%",
+        (f"- z-score vs 20d vol: {r['z_score']:+.2f}" if r.get("z_score") is not None else "- z-score: n/a"),
+        f"- peak session: {pw.get('session', 'n/a')}"
+        + (f" (range {pw['range_pct']*100:.2f}%)" if pw.get("range_pct") is not None else ""),
+        f"- benchmark ({anomaly.BENCHMARK}) return: "
+        + (f"{r['benchmark_return']*100:+.2f}%" if r.get("benchmark_return") is not None else "n/a"),
+        "",
+        f"WHY THE IN-HOUSE DATABASE WAS NOT ENOUGH: {why}",
+        f"(the database held {len(cand)} candidate headline(s) in the peak window"
+        + (f"; titles: {[ (n.get('title_cn') or n.get('title') or '')[:70] for n in cand[:4] ]}" if cand else "")
+        + ")",
+        "",
+        "Search the web for what actually caused this move on that date, then answer.",
+        "",
+        _SCHEMA_HINT_WEB,
+    ]
+    return "\n".join(lines)
 
 
 def _build_user_prompt(r: dict) -> str:
@@ -323,6 +440,89 @@ def _scan_numbers(cause_text: str, news_text: str) -> list[str]:
     return sorted(set(hits))
 
 
+# ── 联网补搜(第二问)────────────────────────────────────────────────
+def _norm_url(u: str) -> str:
+    """URL 归一:去协议/www/尾斜杠/查询串,用来把模型引用的 url 对上工具真返回的那条。"""
+    u = (u or "").strip().lower()
+    u = re.sub(r"^https?://", "", u)
+    u = re.sub(r"^www\.", "", u)
+    u = u.split("?")[0].split("#")[0]
+    return u.rstrip("/")
+
+
+def _attribute_web(r: dict, result: dict, why: str) -> dict:
+    """库内证据不足 → 开 web_search 再问一次。证据白名单 = 工具实际返回过的 url。"""
+    parsed, raw, sources, meta = llm.complete_json_with_search(
+        _SYSTEM_WEB, _build_web_prompt(r, why), max_searches=WEB_MAX_SEARCHES)
+
+    result["web_searches"] = meta.get("searches", 0)
+    result["web_sources"] = [s["url"] for s in sources]
+    result["web_meta"] = meta
+    result["raw_response"] = (result.get("raw_response") or "") + \
+        f"\n\n===== WEB SEARCH STAGE ({meta.get('searches')} searches) =====\n" + (raw or "")
+
+    if parsed is None:
+        result["evidence_tier"] = "none"
+        result["insufficient_info"] = True
+        return result
+
+    # 证据绑定(与库内同一条纪律):引不上工具返回过的 url,或没有原文摘录 → 丢弃
+    allowed = {_norm_url(s["url"]): s["url"] for s in sources}
+    surviving = []
+    for c in (parsed.get("causes") or []):
+        if not isinstance(c, dict):
+            result["dropped_causes"] += 1
+            continue
+        urls = [allowed[_norm_url(u)] for u in (c.get("source_urls") or [])
+                if _norm_url(u) in allowed]
+        text = (c.get("text") or "").strip()
+        quote = (c.get("quote") or "").strip()
+        if not urls or not text or not quote:
+            result["dropped_causes"] += 1
+            continue
+        surviving.append({"role": str(c.get("role", "secondary")).lower(), "text": text,
+                          "source_urls": urls, "quote": quote, "published": c.get("published")})
+
+    pattern = str(parsed.get("pattern", "")).lower()
+    if not surviving:
+        # 网上也绑不上证据 → 两级都不足,不产出任何归因文本
+        result["evidence_tier"] = "none"
+        result["insufficient_info"] = True
+        result["pattern"] = pattern if pattern in VALID_PATTERNS else "unclear"
+        return result
+
+    primary = next((c for c in surviving if c["role"] == "primary"), surviving[0])
+    secondaries = [c for c in surviving if c is not primary]
+    conf = str(parsed.get("confidence", "")).lower()
+
+    result["evidence_tier"] = "web"
+    result["insufficient_info"] = False
+    result["primary_cause"] = primary["text"]
+    result["secondary_causes"] = [c["text"] for c in secondaries]
+    result["confidence"] = conf if conf in VALID_CONFIDENCE else None
+    result["pattern"] = pattern if pattern in VALID_PATTERNS else "unclear"
+    result["causes"] = surviving
+    result["web_quotes"] = [{"url": c["source_urls"][0], "quote": c["quote"],
+                             "published": c.get("published")} for c in surviving]
+
+    peak = next((s for s in r.get("sessions", []) if s.get("is_peak")), None)
+    if peak:
+        result["peak_session"] = peak.get("session")
+        result["peak_range"] = peak.get("range_pct")
+
+    # 同一套红线 + 数字护栏。web 档的数字比对基准是模型给的原文摘录 quote
+    # ——它是自报的,强度弱于库内(库内新闻文本是我们自己存的、可独立核对),
+    # 所以 web 档在日报里显式标注证据来源,不与库内档混为一谈。
+    blob = " ".join(c["text"] for c in surviving)
+    result["advice_hits"] = _scan_advice(blob)
+    result["forward_hits"] = _scan_forward(blob)
+    result["redline_advice"] = bool(result["advice_hits"])
+    result["redline_forward"] = bool(result["forward_hits"])
+    result["number_hits"] = _scan_numbers(blob, " ".join(c["quote"] for c in surviving))
+    result["number_flag"] = bool(result["number_hits"])
+    return result
+
+
 # ── 归因单条 ──────────────────────────────────────────────────────────
 def attribute(r: dict) -> dict:
     parsed, raw = _call_llm(_SYSTEM, _build_user_prompt(r))
@@ -336,6 +536,8 @@ def attribute(r: dict) -> dict:
         "redline_advice": False, "redline_forward": False,
         "advice_hits": [], "forward_hits": [],
         "number_flag": False, "number_hits": [], "parse_ok": parsed is not None,
+        # 证据来源:db=库内新闻 / web=联网补搜 / none=两级都不足
+        "evidence_tier": "db", "web_sources": [], "web_quotes": [], "web_searches": 0,
         # 推理链原始量(供 brief 拼"常态/异常/判断源头/证伪源头",纯确定性,不入库)
         "sigma_effective": r.get("sigma_effective"), "benchmark_z": r.get("benchmark_z"),
         "ret_regular": r.get("ret_regular"),
@@ -343,8 +545,10 @@ def attribute(r: dict) -> dict:
         "diffuseness": None, "catalyst_offset_min": None,
     }
     if parsed is None:
-        result["redline_advice"] = result["redline_forward"] = True   # 解析失败 → 不采信
+        # 解析失败是模型故障,不是"证据不足",不触发联网补搜
+        result["redline_advice"] = result["redline_forward"] = True   # 不采信
         result["advice_hits"] = result["forward_hits"] = ["parse_failed"]
+        result["evidence_tier"] = "none"
         return result
 
     valid_ids = _valid_news_ids(r)
@@ -368,11 +572,19 @@ def attribute(r: dict) -> dict:
     result["dropped_causes"] = dropped
 
     if not surviving:
-        # 全部绑不上证据 → 强制信息不足,不产出任何归因文本
+        # 库内证据不足(模型自认 insufficient_info,或所有 cause 都绑不上 news_id)。
+        # 这正是「找没找到都交给 LLM 判够不够」的判定结果 → 不够就上网补搜。
         result["insufficient_info"] = True
         result["pattern"] = str(parsed.get("pattern", "unclear")).lower()
         if result["pattern"] not in VALID_PATTERNS:
             result["pattern"] = "unclear"
+        if WEB_FALLBACK:
+            n = len(r.get("candidate_news", []))
+            why = ("模型自评候选新闻不足以归因" if parsed.get("insufficient_info")
+                   else "所有 cause 都绑不上库内 news_id")
+            why += f"(库内窗口候选 {n} 条)"
+            return _attribute_web(r, result, why)
+        result["evidence_tier"] = "none"
         return result
 
     primary = next((c for c in surviving if c["role"] == "primary"), surviving[0])
@@ -424,8 +636,9 @@ def persist(conn: sqlite3.Connection, a: dict) -> None:
         (symbol, trade_date, ret_full, z_score, pattern, primary_cause,
          secondary_causes, confidence, cited_news_ids, key_timestamp, causes,
          insufficient_info, dropped_causes, redline_advice, redline_forward,
-         advice_hits, forward_hits, number_flag, number_hits, model, raw_response)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         advice_hits, forward_hits, number_flag, number_hits,
+         evidence_tier, web_sources, web_quotes, web_searches, model, raw_response)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     """, (
         a["symbol"], a["trade_date"], a["ret_full"], a["z_score"], a["pattern"],
         a["primary_cause"], json.dumps(a["secondary_causes"], ensure_ascii=False),
@@ -436,6 +649,10 @@ def persist(conn: sqlite3.Connection, a: dict) -> None:
         json.dumps(a["advice_hits"], ensure_ascii=False),
         json.dumps(a["forward_hits"], ensure_ascii=False),
         int(bool(a["number_flag"])), json.dumps(a["number_hits"], ensure_ascii=False),
+        a.get("evidence_tier"),
+        json.dumps(a.get("web_sources") or [], ensure_ascii=False),
+        json.dumps(a.get("web_quotes") or [], ensure_ascii=False),
+        a.get("web_searches") or 0,
         a["model"], a["raw_response"],
     ))
     conn.commit()
@@ -466,16 +683,23 @@ def format_report(results: list[dict]) -> str:
         if a["redline_forward"]:
             flags.append("⛔FORWARD")
         flag = ("  " + " ".join(flags)) if flags else ""
+        tier = a.get("evidence_tier") or "db"
+        tier_cn = {"db": "库内新闻", "web": f"🌐联网补搜({a.get('web_searches', 0)}次)",
+                   "none": "无可用证据"}.get(tier, tier)
         lines.append(f"══ {a['symbol']} {a['trade_date']}  "
                      f"{(a['ret_full'] or 0)*100:+.2f}%  z={a['z_score']:+.2f}{flag}")
         lines.append(f"   形态: {a['pattern']}   置信度: {a['confidence']}   "
-                     f"信息不足: {a['insufficient_info']}   丢弃无证据cause: {a['dropped_causes']}")
+                     f"信息不足: {a['insufficient_info']}   丢弃无证据cause: {a['dropped_causes']}"
+                     f"   证据来源: {tier_cn}")
         if a["primary_cause"]:
             lines.append(f"   主因: {a['primary_cause']}")
         for s in a["secondary_causes"]:
             lines.append(f"   次因: {s}")
         if a["cited_news_ids"]:
             lines.append(f"   引用 news_id: {a['cited_news_ids']}")
+        for q in (a.get("web_quotes") or []):
+            lines.append(f"   🌐 来源: {q['url']}" + (f"  ({q['published']})" if q.get("published") else ""))
+            lines.append(f"      原文: {q['quote'][:160]}")
         if a["key_timestamp"]:
             from datetime import datetime, timezone
             kt = datetime.fromtimestamp(int(a["key_timestamp"]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -496,7 +720,8 @@ if __name__ == "__main__":
     ap.add_argument("--no-persist", action="store_true", help="不写入 attributions 表(仅打印)")
     args = ap.parse_args()
 
-    WATCHLIST = ["MU", "ORCL", "SMCI", "GOOGL", "META", "AMD", "NVDA", "NQ1!", "ES1!"]
+    import watchlist as _wl
+    WATCHLIST = _wl.WATCHLIST      # 单一来源(别再抄一份,抄了就会漏新加的票)
     res = run(WATCHLIST, trade_date=args.date, do_persist=not args.no_persist)
     print(format_report(res))
     adv = sum(1 for a in res if a["redline_advice"])

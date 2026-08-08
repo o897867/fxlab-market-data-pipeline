@@ -13,6 +13,7 @@
 
 红线沿用 attribution/investigate:只归因已发生、不预测方向、不给建议。
 """
+import re
 import sys
 import sqlite3
 import traceback
@@ -149,10 +150,20 @@ def format_brief(date: str, results: list[dict]) -> str:
         lines.append(head)
 
         if a.get("insufficient_info"):
-            lines.append("   _候选新闻不足,未归因_")
+            lines.append("   _库内新闻与联网补搜均未找到可支撑的证据,未归因_"
+                         if a.get("evidence_tier") == "none" and a.get("web_searches")
+                         else "   _候选新闻不足,未归因_")
         elif a.get("primary_cause"):
             lines.extend(_reasoning_lines(a))
             lines.append(f"   {a['primary_cause']}")
+            # 证据来自联网补搜 —— 强度弱于库内新闻,显式标注来源域名供人工复核
+            if a.get("evidence_tier") == "web":
+                doms = []
+                for q in (a.get("web_quotes") or []):
+                    d = re.sub(r"^https?://(www\.)?", "", q.get("url", "")).split("/")[0]
+                    if d and d not in doms:
+                        doms.append(d)
+                lines.append(f"   🌐 _证据来自联网补搜(库内无匹配新闻):{'、'.join(doms) or '见记录'}_")
 
         # 期权维度(意外/已预期 + crush 指纹 + OI 墙)—— 独立于新闻归因,即便信息不足也给
         opt = a.get("_opt")

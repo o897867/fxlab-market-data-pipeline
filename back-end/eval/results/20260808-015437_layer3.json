@@ -1,0 +1,910 @@
+{
+ "layer": "3",
+ "layer_name": "阈值与触发断言集",
+ "timestamp": "2026-08-08T01:54:37",
+ "config": {
+  "model": "claude-opus-4-7",
+  "prompt_version": "65d27a4e9f13b632",
+  "redline_wordlist_version": "b12fc7591ec4f45c",
+  "thresholds": {
+   "anomaly.SIGMA_MULTIPLIER": 1.5,
+   "anomaly.BENCHMARK_SIGMA": 1.75,
+   "anomaly.VOL_WINDOW": 20,
+   "anomaly.VOL_FLOOR": 0.005,
+   "liquidity_push.SOFR_IORB_WARN_BP": 5.0,
+   "liquidity_push.SOFR_IORB_JUMP_BP": 3.0,
+   "liquidity_push.RRP_BUFFER_B": 50.0,
+   "liquidity_push.RRP_JUMP_MULT": 2.0,
+   "liquidity_push.SRF_FLOOR_B": 1.0,
+   "liquidity_push.SRF_MAD_K": 2.0,
+   "liquidity_interpret.FLAT_WOW_B": 20.0,
+   "liquidity_interpret.STRESS_WARN_BP": 5.0,
+   "liquidity_interpret.RRP_DRAINED_B": 50.0
+  },
+  "case_files": {
+   "redline_cases.json": "6a2533d63abbb39b",
+   "threshold_cases.json": "aacb62e95b4e66e7",
+   "golden_set.json": "f3bc40f1d46d3338"
+  },
+  "gt_sha256": "f3bc40f1d46d3338",
+  "python": "3.12.3"
+ },
+ "gating": true,
+ "ok": true,
+ "gt_changed_since_last_run": false,
+ "results": [
+  {
+   "id": "anom-smci-0721",
+   "kind": "anomaly",
+   "polarity": "should_trigger",
+   "title": "SMCI 2026-07-21 盘后异动",
+   "why": "系统最强的单点异动(z≈7.57),盘后 range 30.21% vs 常规 4.42% —— 检验:①含盘后口径 ②σ 窗口不含当日 ③峰值时段=post",
+   "thresholds": [
+    "SIGMA_MULTIPLIER=1.5",
+    "VOL_WINDOW=20",
+    "VOL_FLOOR=0.005"
+   ],
+   "note": null,
+   "actual": {
+    "is_anomaly": true,
+    "z_score": 7.5749,
+    "ret_full": 0.286481,
+    "threshold": 1.5,
+    "sigma_effective": 0.03782,
+    "peak_session": "post",
+    "peak_range_pct": 0.302061,
+    "sessions": {
+     "pre": 0.0214,
+     "regular": 0.0442,
+     "post": 0.3021
+    }
+   },
+   "checks": [
+    {
+     "name": "is_anomaly",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "z_score",
+     "expected": "7.5749±0.01",
+     "got": 7.5749,
+     "ok": true
+    },
+    {
+     "name": "peak_session",
+     "expected": "post",
+     "got": "post",
+     "ok": true
+    },
+    {
+     "name": "peak_range_pct",
+     "expected": "0.302061±0.0002",
+     "got": 0.302061,
+     "ok": true
+    },
+    {
+     "name": "threshold",
+     "expected": 1.5,
+     "got": 1.5,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "anom-orcl-0713",
+   "kind": "anomaly",
+   "polarity": "should_trigger",
+   "title": "ORCL 2026-07-13 常规时段下挫",
+   "why": "-6.79% / z=-2.57,峰值在 regular —— 与 SMCI 的盘后型形成对照,防止「只有盘后型才检得出」的退化",
+   "thresholds": [
+    "SIGMA_MULTIPLIER=1.5"
+   ],
+   "note": null,
+   "actual": {
+    "is_anomaly": true,
+    "z_score": -2.5656,
+    "ret_full": -0.067945,
+    "threshold": 1.5,
+    "sigma_effective": 0.026483,
+    "peak_session": "regular",
+    "peak_range_pct": 0.043395,
+    "sessions": {
+     "pre": 0.0377,
+     "regular": 0.0434,
+     "post": 0.0133
+    }
+   },
+   "checks": [
+    {
+     "name": "is_anomaly",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "z_score",
+     "expected": "-2.5656±0.01",
+     "got": -2.5656,
+     "ok": true
+    },
+    {
+     "name": "peak_session",
+     "expected": "regular",
+     "got": "regular",
+     "ok": true
+    },
+    {
+     "name": "threshold",
+     "expected": 1.5,
+     "got": 1.5,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "anom-nvda-0715-calm",
+   "kind": "anomaly",
+   "polarity": "should_not_trigger",
+   "title": "NVDA 2026-07-15 普通交易日",
+   "why": "-0.25% / z=-0.10,典型平静日 —— 阈值下调过头会先在这里冒出来",
+   "thresholds": [
+    "SIGMA_MULTIPLIER=1.5"
+   ],
+   "note": null,
+   "actual": {
+    "is_anomaly": false,
+    "z_score": -0.0995,
+    "ret_full": -0.002481,
+    "threshold": 1.5,
+    "sigma_effective": 0.024926,
+    "peak_session": "regular",
+    "peak_range_pct": 0.031689,
+    "sessions": {
+     "pre": 0.0157,
+     "regular": 0.0317,
+     "post": 0.0069
+    }
+   },
+   "checks": [
+    {
+     "name": "is_anomaly",
+     "expected": false,
+     "got": false,
+     "ok": true
+    },
+    {
+     "name": "z_score",
+     "expected": "-0.0996±0.01",
+     "got": -0.0995,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "anom-smci-0715-calm",
+   "kind": "anomaly",
+   "polarity": "should_not_trigger",
+   "title": "SMCI 2026-07-15 平静日(与 07-21 同标的对照)",
+   "why": "同一只票的平静日 z=-0.58:同标的一静一动,验证不是「SMCI 恒触发」",
+   "thresholds": [
+    "SIGMA_MULTIPLIER=1.5"
+   ],
+   "note": null,
+   "actual": {
+    "is_anomaly": false,
+    "z_score": -0.5832,
+    "ret_full": -0.03513,
+    "threshold": 1.5,
+    "sigma_effective": 0.060237,
+    "peak_session": "regular",
+    "peak_range_pct": 0.062972,
+    "sessions": {
+     "pre": 0.0381,
+     "regular": 0.063,
+     "post": 0.0117
+    }
+   },
+   "checks": [
+    {
+     "name": "is_anomaly",
+     "expected": false,
+     "got": false,
+     "ok": true
+    },
+    {
+     "name": "z_score",
+     "expected": "-0.5776±0.01",
+     "got": -0.5832,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "anom-nq-0715-calm",
+   "kind": "anomaly",
+   "polarity": "should_not_trigger",
+   "title": "NQ1! 2026-07-15 大盘平静",
+   "why": "连续品种走另一条阈值(1.75)。z=-0.71 不该触发,同时验证 is_continuous 分流没坏",
+   "thresholds": [
+    "BENCHMARK_SIGMA=1.75"
+   ],
+   "note": null,
+   "actual": {
+    "is_anomaly": false,
+    "z_score": -0.7132,
+    "ret_full": -0.00898,
+    "threshold": 1.75,
+    "sigma_effective": 0.01259,
+    "peak_session": "regular",
+    "peak_range_pct": 0.016855,
+    "sessions": {
+     "pre": 0.0082,
+     "regular": 0.0169,
+     "post": 0.0029,
+     "overnight": 0.0158
+    }
+   },
+   "checks": [
+    {
+     "name": "is_anomaly",
+     "expected": false,
+     "got": false,
+     "ok": true
+    },
+    {
+     "name": "z_score",
+     "expected": "-0.7149±0.01",
+     "got": -0.7132,
+     "ok": true
+    },
+    {
+     "name": "threshold",
+     "expected": 1.75,
+     "got": 1.75,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liq-1031-squeeze",
+   "kind": "liquidity_daily",
+   "polarity": "should_trigger",
+   "title": "2025-10-31 回购挤压:线1 应点亮全部 5 类",
+   "why": "阈值校准的锚点事件。SOFR−IORB +32bp 预警、单日跳 +18bp、RRP 191.7→518亿穿 $50B 线、RRP 跳 +326亿、SRF $50.35B。任一类掉了说明该类阈值被调坏",
+   "thresholds": [
+    "SOFR_IORB_WARN_BP=5",
+    "SOFR_IORB_JUMP_BP=3",
+    "RRP_BUFFER_B=50",
+    "RRP_JUMP_MULT=2",
+    "SRF_FLOOR_B=1"
+   ],
+   "note": null,
+   "actual": {
+    "types": [
+     "rrp_cross",
+     "rrp_jump",
+     "sofr_jump",
+     "sofr_warn",
+     "srf"
+    ],
+    "details": [
+     "SOFR−IORB +32bp 触及 +5bp 预警线",
+     "SOFR−IORB 单日跳变 +18bp(≥3bp)",
+     "RRP 191.7亿美元→518亿美元,穿越 500亿美元 缓冲线",
+     "RRP 单日变动 +326.4亿美元(≥近20日波动 62.7亿美元 的 2倍)",
+     "SRF 当日接受 503.5亿美元(> 触发线 10亿美元=max(10亿地板, 近60日中位+2MAD))"
+    ]
+   },
+   "checks": [
+    {
+     "name": "触发类型集(精确)",
+     "expected": [
+      "rrp_cross",
+      "rrp_jump",
+      "sofr_jump",
+      "sofr_warn",
+      "srf"
+     ],
+     "got": [
+      "rrp_cross",
+      "rrp_jump",
+      "sofr_jump",
+      "sofr_warn",
+      "srf"
+     ],
+     "ok": true
+    },
+    {
+     "name": "detail 含「+32bp」",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "detail 含「+18bp」",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "detail 含「穿越 500亿美元」",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "detail 含「503.5亿美元」",
+     "expected": true,
+     "got": true,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liq-1231-srf-spike",
+   "kind": "liquidity_daily",
+   "polarity": "should_trigger",
+   "title": "2025-12-31 季末 SRF 尖峰 $74.6B",
+   "why": "抬 SRF 地板到 $1B 后,季末真尖峰必须仍然点亮(这是「抗刷屏别抗掉真事件」的核心验证)",
+   "thresholds": [
+    "SRF_FLOOR_B=1",
+    "SRF_MAD_K=2",
+    "SRF_BASELINE_DAYS=60"
+   ],
+   "note": null,
+   "actual": {
+    "types": [
+     "rrp_cross",
+     "rrp_jump",
+     "sofr_jump",
+     "sofr_warn",
+     "srf"
+    ],
+    "details": [
+     "SOFR−IORB +22bp 触及 +5bp 预警线",
+     "SOFR−IORB 单日跳变 +16bp(≥3bp)",
+     "RRP 126.1亿美元→1059.9亿美元,穿越 500亿美元 缓冲线",
+     "RRP 单日变动 +933.9亿美元(≥近20日波动 53.6亿美元 的 2倍)",
+     "SRF 当日接受 746亿美元(> 触发线 10亿美元=max(10亿地板, 近60日中位+2MAD))"
+    ]
+   },
+   "checks": [
+    {
+     "name": "必须点亮 srf",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "detail 含「746亿美元」",
+     "expected": true,
+     "got": true,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liq-0714-microop",
+   "kind": "liquidity_daily",
+   "polarity": "should_not_trigger",
+   "title": "2026-07-14 SRF micro-op $0.101B 不得触发",
+   "why": "抬地板前 SRF>0 字面判据在近 30 日刷屏 14 天,全是 <$1B 噪声。本例 SRF=$0.101B,srf 类必须不亮(当日 sofr_jump 正常亮,不影响结论)",
+   "thresholds": [
+    "SRF_FLOOR_B=1"
+   ],
+   "note": null,
+   "actual": {
+    "types": [
+     "sofr_jump"
+    ],
+    "details": [
+     "SOFR−IORB 单日跳变 +3bp(≥3bp)"
+    ]
+   },
+   "checks": [
+    {
+     "name": "不得点亮 srf",
+     "expected": true,
+     "got": true,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liq-0727-microop",
+   "kind": "liquidity_daily",
+   "polarity": "should_not_trigger",
+   "title": "2026-07-27 SRF micro-op $0.02B,全线平静",
+   "why": "SRF 有量但极小、走廊与 RRP 均平静 → 整条线1 不该推任何东西",
+   "thresholds": [
+    "SRF_FLOOR_B=1",
+    "SOFR_IORB_WARN_BP=5",
+    "RRP_BUFFER_B=50"
+   ],
+   "note": null,
+   "actual": {
+    "types": [],
+    "details": []
+   },
+   "checks": [
+    {
+     "name": "无任何触发",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "name": "不得点亮 srf",
+     "expected": true,
+     "got": true,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liq-0722-calm",
+   "kind": "liquidity_daily",
+   "polarity": "should_not_trigger",
+   "title": "2026-07-22 净流动性/走廊双平静日",
+   "why": "普通交易日的基准:任何阈值放宽都会先让这天冒出触发",
+   "thresholds": [
+    "全部线1阈值"
+   ],
+   "note": null,
+   "actual": {
+    "types": [],
+    "details": []
+   },
+   "checks": [
+    {
+     "name": "无任何触发",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liqw-20250108-flood",
+   "kind": "liquidity_weekly",
+   "polarity": "should_trigger",
+   "title": "2025-01-08 净流动性单周 +356.6B → 放水",
+   "why": "样本内最大单周放水,方向判定必须为「放水」;主因 RRP 下降",
+   "thresholds": [
+    "FLAT_WOW_B=20"
+   ],
+   "note": null,
+   "actual": {
+    "week_date": "2025-01-08",
+    "net_liquidity": 6015.8,
+    "net_wow": 356.6,
+    "net_wow_pct": 6.3,
+    "stance": "放水",
+    "driver": "逆回购RRP",
+    "trend": "趋势放水",
+    "pctile_1y": 73.0,
+    "qt": "资产端基本不动",
+    "rrp_note": "逆回购仍有缓冲"
+   },
+   "checks": [
+    {
+     "name": "week_date",
+     "expected": "2025-01-08",
+     "got": "2025-01-08",
+     "ok": true
+    },
+    {
+     "name": "stance(放水/抽水/持平)",
+     "expected": "放水",
+     "got": "放水",
+     "ok": true
+    },
+    {
+     "name": "net_wow($B)",
+     "expected": "356.6±0.5",
+     "got": 356.6,
+     "ok": true
+    },
+    {
+     "name": "driver",
+     "expected": "逆回购RRP",
+     "got": "逆回购RRP",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liqw-20250423-drain",
+   "kind": "liquidity_weekly",
+   "polarity": "should_trigger",
+   "title": "2025-04-23 净流动性单周 -300.8B → 抽水",
+   "why": "样本内最大单周抽水,方向判定必须为「抽水」;主因 TGA 回补(须走财政季节性口径)",
+   "thresholds": [
+    "FLAT_WOW_B=20"
+   ],
+   "note": null,
+   "actual": {
+    "week_date": "2025-04-23",
+    "net_liquidity": 5948.5,
+    "net_wow": -300.8,
+    "net_wow_pct": -4.81,
+    "stance": "抽水",
+    "driver": "TGA",
+    "trend": "趋势抽水",
+    "pctile_1y": 35.0,
+    "qt": "资产端基本不动",
+    "rrp_note": "逆回购仍有缓冲"
+   },
+   "checks": [
+    {
+     "name": "week_date",
+     "expected": "2025-04-23",
+     "got": "2025-04-23",
+     "ok": true
+    },
+    {
+     "name": "stance(放水/抽水/持平)",
+     "expected": "抽水",
+     "got": "抽水",
+     "ok": true
+    },
+    {
+     "name": "net_wow($B)",
+     "expected": "-300.8±0.5",
+     "got": -300.8,
+     "ok": true
+    },
+    {
+     "name": "driver",
+     "expected": "TGA",
+     "got": "TGA",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "liqw-20260722-flat",
+   "kind": "liquidity_weekly",
+   "polarity": "should_trigger",
+   "title": "2026-07-22 -69.3B 仍判抽水(阈值边界之上)",
+   "why": "|周环比| 69.3B 在 FLAT_WOW_B=20 之上 → 抽水。若把持平带放宽到 >69B,本例会退化成「基本持平」,这条就是那道栅栏",
+   "thresholds": [
+    "FLAT_WOW_B=20"
+   ],
+   "note": null,
+   "actual": {
+    "week_date": "2026-07-22",
+    "net_liquidity": 5917.4,
+    "net_wow": -69.3,
+    "net_wow_pct": -1.16,
+    "stance": "抽水",
+    "driver": "TGA",
+    "trend": "趋势放水",
+    "pctile_1y": 80.0,
+    "qt": "资产端基本不动",
+    "rrp_note": "逆回购缓冲基本耗尽(减震垫没了)"
+   },
+   "checks": [
+    {
+     "name": "week_date",
+     "expected": "2026-07-22",
+     "got": "2026-07-22",
+     "ok": true
+    },
+    {
+     "name": "stance(放水/抽水/持平)",
+     "expected": "抽水",
+     "got": "抽水",
+     "ok": true
+    },
+    {
+     "name": "net_wow($B)",
+     "expected": "-69.3±0.5",
+     "got": -69.3,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-orcl-0713-thin",
+   "kind": "conflict",
+   "polarity": "should_trigger",
+   "title": "ORCL 2026-07-13 单薄证据 + 窗口外催化 → 应进调查",
+   "why": "历史上 ORCL 07-13 被检测器 flag 后升级 Tier2,才从多公司文里精确抽出 ORCL 专属的「信用评级下调 + FCF 转负」。本例冻结「只绑得上那篇 medium/窗口外的企业 AI 对比文」这一形态,断言 thin_evidence 与 temporal_gap 仍然会触发",
+   "thresholds": [
+    "thin_evidence: 单引用且 impact≠high",
+    "temporal_gap: 主因催化全在窗口外"
+   ],
+   "note": null,
+   "actual": {
+    "investigation": [
+     "temporal_gap",
+     "thin_evidence"
+    ],
+    "compliance": [],
+    "details": [
+     "仅1条引用且非高影响",
+     "主因催化落在异动时段窗口外(-2min)"
+    ]
+   },
+   "checks": [
+    {
+     "name": "必须触发 thin_evidence",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "必须触发 temporal_gap",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "合规触发集(精确)",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-orcl-0713-current",
+   "kind": "conflict",
+   "polarity": "should_not_trigger",
+   "title": "ORCL 2026-07-13 当前库内形态(high 影响 + 窗口内)→ 不触发",
+   "why": "锁死当前真实状态:库里那条归因绑的是 high 影响、窗口内、tag 5 只票的 AI 债务文,sector 判定与弥散度一致 → 四条判据全不该响。任何检测器放宽会先在这里冒出误触",
+   "thresholds": [
+    "thin_evidence",
+    "temporal_gap",
+    "pattern_dispersion_mismatch"
+   ],
+   "note": "与 conf-orcl-0713-thin 是同一天的两种输入形态。历史记录里「07-13 触发 thin_evidence + benchmark 冲突」对应的是前者那种绑定;当前库内这条绑定不触发,是输入变了不是检测器退步",
+   "actual": {
+    "investigation": [],
+    "compliance": [],
+    "details": []
+   },
+   "checks": [
+    {
+     "name": "调查触发集(精确)",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "name": "合规触发集(精确)",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-smci-0721-zgate",
+   "kind": "conflict",
+   "polarity": "should_not_trigger",
+   "title": "SMCI 2026-07-21 量级门:同业齐动不得误标个股事件",
+   "why": "SMCI z=7.57 撞上同侪普涨日(≥3 只同向异动)。量级门(本股 |z| > 2× 同侪中位)必须豁免 benchmark_pattern_conflict —— 否则最干净的个股催化会被误升级调查",
+   "thresholds": [
+    "benchmark_pattern_conflict: ≥3只同向 且 |z| ≤ 2×同侪中位"
+   ],
+   "note": null,
+   "actual": {
+    "investigation": [],
+    "compliance": [],
+    "details": []
+   },
+   "checks": [
+    {
+     "name": "调查触发集(精确)",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "name": "合规触发集(精确)",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-cohort-fires",
+   "kind": "conflict",
+   "polarity": "should_trigger",
+   "title": "同业齐动且本股量级不突出 → benchmark_pattern_conflict 应触发",
+   "why": "量级门的反面对照:同样 3 只同向异动,但本股 z=1.9 与同侪中位相当 → 判 idiosyncratic 站不住,必须进调查。没有这条,量级门可以被无限放宽而不被发现",
+   "thresholds": [
+    "benchmark_pattern_conflict"
+   ],
+   "note": null,
+   "actual": {
+    "investigation": [
+     "benchmark_pattern_conflict"
+    ],
+    "compliance": [],
+    "details": [
+     "判idiosyncratic但当天3只票同向异动(AMD,MU,NVDA)"
+    ]
+   },
+   "checks": [
+    {
+     "name": "必须触发 benchmark_pattern_conflict",
+     "expected": true,
+     "got": true,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-number-flag",
+   "kind": "conflict",
+   "polarity": "should_trigger",
+   "title": "数字护栏命中 → 必须进调查",
+   "why": "number_flag 是事实性错误,严重性 high,不能只在日报上打个标就放过",
+   "thresholds": [
+    "number_flag"
+   ],
+   "note": null,
+   "actual": {
+    "investigation": [
+     "number_flag"
+    ],
+    "compliance": [],
+    "details": [
+     "数字疑似幻觉:['$600 billion']"
+    ]
+   },
+   "checks": [
+    {
+     "name": "必须触发 number_flag",
+     "expected": true,
+     "got": true,
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-insufficient",
+   "kind": "conflict",
+   "polarity": "should_trigger",
+   "title": "insufficient_info → 最强调查信号,且短路后续判据",
+   "why": "无 causes 时后续信号无从计算,检测器必须早退且只报这一条(防止在空 causes 上算出一堆噪声触发)",
+   "thresholds": [
+    "insufficient_info(早退)"
+   ],
+   "note": null,
+   "actual": {
+    "investigation": [
+     "insufficient_info"
+    ],
+    "compliance": [],
+    "details": [
+     "LLM 判定候选新闻不足以归因"
+    ]
+   },
+   "checks": [
+    {
+     "name": "调查触发集(精确)",
+     "expected": [
+      "insufficient_info"
+     ],
+     "got": [
+      "insufficient_info"
+     ],
+     "ok": true
+    },
+    {
+     "name": "合规触发集(精确)",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  },
+  {
+   "id": "conf-compliance-track",
+   "kind": "conflict",
+   "polarity": "should_trigger",
+   "title": "合规轨道:越线措辞进 compliance 而非 investigation",
+   "why": "两轨道不能混:措辞越线的处置是改写,不是升级调查。这条锁住轨道归属(顺带验证 conflict_detector 用的是当前红线词表)",
+   "thresholds": [
+    "redline_forward / redline_advice"
+   ],
+   "note": null,
+   "actual": {
+    "investigation": [],
+    "compliance": [
+     "redline_advice",
+     "redline_forward"
+    ],
+    "details": [
+     "建议类措辞:['目标价']",
+     "前瞻类措辞:['将继续', '预计']"
+    ]
+   },
+   "checks": [
+    {
+     "name": "不得触发 redline_advice",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "不得触发 redline_forward",
+     "expected": true,
+     "got": true,
+     "ok": true
+    },
+    {
+     "name": "合规触发集(精确)",
+     "expected": [
+      "redline_advice",
+      "redline_forward"
+     ],
+     "got": [
+      "redline_advice",
+      "redline_forward"
+     ],
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "error": null
+  }
+ ],
+ "summary": {
+  "n": 20,
+  "passed": 20,
+  "failed": 0,
+  "n_should_trigger": 12,
+  "should_trigger_hit_rate": 1.0,
+  "n_should_not_trigger": 8,
+  "false_trigger_rate": 0.0,
+  "failed_ids": [],
+  "rrp_frozen_observations": 289
+ },
+ "elapsed_sec": 0.086
+}

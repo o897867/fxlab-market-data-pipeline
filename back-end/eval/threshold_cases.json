@@ -407,6 +407,65 @@
       "expect": {"investigation_exact": ["insufficient_info"], "compliance_exact": []}
     },
     {
+      "id": "conf-web-tier-clean",
+      "kind": "conflict",
+      "polarity": "should_not_trigger",
+      "title": "web 档(联网补搜)证据齐全 → 不得误推 Tier2",
+      "why": "web 档没有 cited_news_ids/in_window/peers,库内口径的 thin_evidence、temporal_gap、弥散度判据全部无从计算。硬套会把每条 web 档都推去 Tier2——而 Tier2 只搜本地库,搜不到任何新东西,纯烧钱",
+      "thresholds": ["evidence_tier=web 分支"],
+      "input": {
+        "attribution": {
+          "symbol": "MDB",
+          "trade_date": "2026-08-07",
+          "ret_full": 0.0697,
+          "z_score": 2.09,
+          "pattern": "sector",
+          "confidence": "medium",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "evidence_tier": "web",
+          "web_sources": ["https://stockstory.org/us/stocks/nasdaq/mdb/news/why-up-down/x",
+                          "https://www.trefis.com/stock/mdb/articles/610011/y"],
+          "cited_news_ids": [],
+          "causes": [
+            {"role": "primary", "text": "软件与云基础设施板块整体拉升,MongoDB 与同类股票一同走高。",
+             "source_urls": ["https://stockstory.org/us/stocks/nasdaq/mdb/news/why-up-down/x"],
+             "quote": "Data Storage company MongoDB (NASDAQ:MDB) jumped 5.7%."}
+          ]
+        },
+        "link_result": {"candidate_news": []},
+        "cohort": []
+      },
+      "expect": {"investigation_exact": [], "compliance_exact": []}
+    },
+    {
+      "id": "conf-web-tier-nosource",
+      "kind": "conflict",
+      "polarity": "should_trigger",
+      "title": "标为 web 档却没有任何搜索来源 → 必须触发 thin_evidence",
+      "why": "web 档豁免了库内判据,那这条豁免本身要有底:没有来源 url 的 web 档 = 证据白名单是空的,归因无从核对,必须进调查",
+      "thresholds": ["evidence_tier=web 分支"],
+      "input": {
+        "attribution": {
+          "symbol": "MDB",
+          "trade_date": "2026-08-07",
+          "ret_full": 0.0697,
+          "z_score": 2.09,
+          "pattern": "sector",
+          "confidence": "medium",
+          "insufficient_info": 0,
+          "number_flag": 0,
+          "evidence_tier": "web",
+          "web_sources": [],
+          "cited_news_ids": [],
+          "causes": [{"role": "primary", "text": "板块整体走高。", "source_urls": [], "quote": ""}]
+        },
+        "link_result": {"candidate_news": []},
+        "cohort": []
+      },
+      "expect": {"investigation_include": ["thin_evidence"]}
+    },
+    {
       "id": "conf-compliance-track",
       "kind": "conflict",
       "polarity": "should_trigger",
