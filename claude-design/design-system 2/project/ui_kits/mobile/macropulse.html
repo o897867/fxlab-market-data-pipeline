@@ -1,0 +1,442 @@
+<!doctype html>
+<!-- @dsCard group="UI Kit — Mobile" name="MacroPulse · Mobile" subtitle="FOMC 鹰鸽：时间线 + 红线 + 归因 + 队列 · 真实数据 · CN/EN · 编辑式终端" viewport="900x1000" -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>MacroPulse · Mobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/brain.png">
+<link rel="stylesheet" href="../../colors_and_type.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'DM Sans','Noto Sans SC',sans-serif; background: #e9eaee; color: #1a1a1a; min-height: 100vh; }
+  button, a { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; text-decoration: none; }
+
+  .stage { min-height: 100vh; padding: 40px 24px 80px; }
+  .stage__head { max-width: 900px; margin: 0 auto 28px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .stage__title { font-family: 'Lora','Noto Serif SC',serif; font-size: 24px; font-weight: 400; letter-spacing: -0.01em; margin: 0; }
+  .stage__sub { font-family: 'DM Mono',monospace; font-size: 10px; letter-spacing: 0.14em; color: #6b7686; text-transform: uppercase; margin: 2px 0 0; }
+
+  .deck { max-width: 900px; margin: 0 auto; display: flex; justify-content: center; }
+
+  .phone { width: 390px; height: 840px; background: #000; border-radius: 54px; padding: 12px; box-shadow: 0 1px 0 rgba(255,255,255,0.15) inset, 0 30px 70px -20px rgba(10,12,18,0.55); position: relative; }
+  .phone__screen { width: 100%; height: 100%; background: #ffffff; border-radius: 44px; overflow: hidden; position: relative; }
+  .phone__notch { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 112px; height: 32px; background: #000; border-radius: 999px; z-index: 30; }
+  .phone__status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 20px 30px 0; z-index: 25; font-family: -apple-system,'SF Pro',system-ui; font-weight: 600; font-size: 15px; color: #000; }
+  .phone__status-right { display: flex; align-items: center; gap: 5px; }
+  .phone__home { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; background: #1a1a1a; opacity: 0.85; border-radius: 999px; z-index: 35; }
+
+  /* ── MacroPulse dark scope (mobile) ── */
+  .mp {
+    --d-bg:#ffffff; --d-bg-2:#fafbfc; --d-card:#ffffff; --d-card-2:#f8fafc;
+    --d-line:#e5e5e5; --d-line-soft:#f0f0f0;
+    --d-text:#1a1a1a; --d-text-2:#4b5563; --d-text-3:#999999; --d-text-4:#b4bac4;
+    --hawk:#b91c1c; --hawk-dim:#fdecec;
+    --dove:#0f766e; --dove-dim:#ecfdf6;
+    --neu:#9ca3af; --neu-dim:#f3f4f6;
+    --review:#b45309; --review-dim:#fff7ed;
+    --mono:'DM Mono','JetBrains Mono',monospace; --serif:'Lora','Noto Serif SC',serif;
+    position: absolute; inset: 0; padding: 54px 0 64px; overflow-y: auto; scrollbar-width: none;
+    background: var(--d-bg); color: var(--d-text); font-variant-numeric: tabular-nums;
+  }
+  .mp::-webkit-scrollbar { display: none; }
+  .mp .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* app bar */
+  .mp-bar { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--d-line); }
+  .mp-bar__brand { font-family: var(--serif); font-size: 16px; font-weight: 500; }
+  .mp-bar__brand .lt { font-weight: 300; color: var(--d-text-3); margin-left: 4px; }
+  .lang { display: flex; border: 1px solid var(--d-line); border-radius: 5px; overflow: hidden; }
+  .lang button { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.04em; padding: 4px 8px; color: var(--d-text-3); }
+  .lang button.on { background: var(--d-text); color: var(--d-bg); }
+
+  /* masthead */
+  .mp-mast { padding: 18px 16px 16px; border-bottom: 1px solid var(--d-line); }
+  .mp-mast__eyebrow { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--d-text-3); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .mp-mast__eyebrow .pulse { width: 5px; height: 5px; border-radius: 999px; background: var(--dove); animation: mp-pulse 2.6s infinite; }
+  @keyframes mp-pulse { 0%{box-shadow:0 0 0 0 rgba(15,118,110,0.35);} 70%{box-shadow:0 0 0 6px rgba(15,118,110,0);} 100%{box-shadow:0 0 0 0 rgba(15,118,110,0);} }
+  .mp-mast__title { font-family: var(--serif); font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 12px; }
+  .mp-mast__title em { font-style: italic; color: var(--d-text-2); }
+  .mp-mast__lede { font-size: 12px; line-height: 1.65; color: var(--d-text-2); margin: 0 0 16px; }
+  .mp-mast__meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mp-mast__metric .v { font-family: var(--mono); font-size: 14px; color: var(--d-text); }
+  .mp-mast__metric .l { font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-text-3); margin-top: 3px; line-height: 1.3; }
+
+  /* module head */
+  .mod { padding: 26px 16px 0; }
+  .mod__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; flex-wrap: nowrap; }
+  .mod__num { font-family: var(--mono); font-size: 10px; color: var(--d-text-4); flex-shrink: 0; }
+  .mod__title { font-family: var(--serif); font-size: 17px; font-weight: 500; letter-spacing: -0.01em; margin: 0; white-space: nowrap; }
+  .mod__desc { font-size: 11.5px; line-height: 1.55; color: var(--d-text-2); margin: 0 0 14px; }
+
+  /* legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--d-text-3); margin-bottom: 12px; }
+  .legend__i { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .legend__sw { width: 14px; height: 8px; border-radius: 2px; }
+
+  /* ① timeline */
+  .tl { border: 1px solid var(--d-line); border-radius: 10px; background: var(--d-card); overflow: hidden; }
+  .tl__year { display: flex; align-items: center; gap: 8px; padding: 8px 12px 6px; background: var(--d-bg-2); border-top: 1px solid var(--d-line); }
+  .tl__year:first-child { border-top: none; }
+  .tl__year .y { font-family: var(--serif); font-size: 14px; font-weight: 600; }
+  .tl__year .phase { font-family: var(--mono); font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  .tl__year .cnt { margin-left: auto; font-family: var(--mono); font-size: 8.5px; color: var(--d-text-4); }
+  .tl__row { display: grid; grid-template-columns: 64px 1fr; align-items: center; border-top: 1px solid var(--d-line-soft); }
+  .tl__meta { display: flex; align-items: center; gap: 5px; padding: 0 8px; height: 24px; }
+  .tl__date { font-family: var(--mono); font-size: 9.5px; color: var(--d-text-2); }
+  .tl__type { font-family: var(--mono); font-size: 8px; width: 13px; height: 13px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tl__type--S { background: #f3f4f6; color: var(--d-text-2); border: 1px solid var(--d-line); }
+  .tl__type--M { color: var(--d-text-3); border: 1px dashed var(--d-line); }
+  .tl__flag { color: var(--review); font-size: 9px; }
+  .tl__bar-cell { position: relative; height: 24px; padding-right: 22px; }
+  .tl__bar-cell .axis { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 1px; background: var(--d-line); }
+  .tl__bar { position: absolute; top: 50%; transform: translateY(-50%); height: 11px; border-radius: 2px; }
+  .tl__bar--hawk { background: var(--hawk); }
+  .tl__bar--dove { background: var(--dove); }
+  .tl__bar--neu  { background: var(--neu); }
+  .tl__score { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 9px; color: var(--d-text-2); }
+  .tl__foot { padding: 9px 12px; border-top: 1px solid var(--d-line); background: var(--d-card-2); font-family: var(--mono); font-size: 8.5px; color: var(--d-text-3); line-height: 1.5; }
+
+  /* ② diff */
+  .diff { border: 1px solid var(--d-line); border-radius: 10px; background: var(--d-card); overflow: hidden; }
+  .diff__head { padding: 11px 14px; border-bottom: 1px solid var(--d-line); background: var(--d-card-2); }
+  .diff__route { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 11px; }
+  .diff__route .tag { font-size: 8px; padding: 1px 4px; border: 1px solid var(--d-line); border-radius: 3px; color: var(--d-text-3); }
+  .diff__route .arrow { color: var(--d-text-3); }
+  .diff__counts { display: flex; gap: 10px; margin-top: 8px; font-family: var(--mono); font-size: 9.5px; }
+  .diff__counts .c-add { color: var(--dove); } .diff__counts .c-del { color: var(--hawk); } .diff__counts .c-rep { color: var(--d-text-2); }
+  .diff__row { padding: 12px 14px; border-top: 1px solid var(--d-line-soft); }
+  .diff__row:first-child { border-top: none; }
+  .diff__where { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--d-text-4); margin-bottom: 6px; }
+  .diff__text { font-family: 'JetBrains Mono',monospace; font-size: 12px; line-height: 1.65; color: var(--d-text-2); }
+  .diff__del { background: var(--hawk-dim); color: var(--hawk); text-decoration: line-through; padding: 1px 3px; border-radius: 3px; }
+  .diff__add { background: var(--dove-dim); color: var(--dove); padding: 1px 3px; border-radius: 3px; }
+  .diff__foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .diff__badge { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid; }
+  .diff__badge--hawk { color: var(--hawk); border-color: var(--hawk); background: var(--hawk-dim); }
+  .diff__badge--dove { color: var(--dove); border-color: var(--dove); background: var(--dove-dim); }
+  .diff__badge--neu  { color: var(--neu); border-color: var(--d-line); background: var(--neu-dim); }
+  .diff__strength { display: flex; gap: 3px; }
+  .diff__pip { width: 4px; height: 4px; border-radius: 999px; background: currentColor; opacity: 0.28; }
+  .diff__pip.on { opacity: 1; }
+  .diff__note { padding: 10px 14px; border-top: 1px solid var(--d-line); background: var(--d-card-2); font-family: var(--mono); font-size: 8.5px; color: var(--d-text-4); line-height: 1.5; }
+
+  /* ③ attribution */
+  .wins { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+  .win { border: 1px solid var(--d-line); border-radius: 9px; background: var(--d-card); padding: 12px 10px; }
+  .win__l { font-family: var(--mono); font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-text-3); margin-bottom: 8px; line-height: 1.3; }
+  .win__rate { font-family: var(--mono); font-size: 22px; color: var(--d-text); }
+  .win__n { font-family: var(--mono); font-size: 8px; color: var(--d-text-3); }
+  .win__corr { font-family: var(--mono); font-size: 10px; color: var(--d-text-2); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--d-line-soft); }
+  .win__corr span { color: var(--d-text-3); }
+  .evt { border: 1px solid var(--d-line); border-radius: 9px; background: var(--d-card); overflow: hidden; }
+  .evt table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 10.5px; }
+  .evt th { font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--d-text-4); font-weight: 400; text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--d-line); background: var(--d-card-2); }
+  .evt th:first-child { text-align: left; }
+  .evt td { padding: 9px 10px; border-bottom: 1px solid var(--d-line-soft); text-align: right; color: var(--d-text-2); white-space: nowrap; }
+  .evt td:first-child { text-align: left; color: var(--d-text); }
+  .evt tr:last-child td { border-bottom: none; }
+  .evt__chip { font-family: var(--mono); font-size: 8.5px; padding: 1px 5px; border-radius: 3px; }
+  .evt__mark { font-size: 10px; }
+  .m-hit { color: var(--dove); } .m-miss { color: var(--hawk); } .m-neu { color: var(--d-text-4); }
+  .up { color: var(--dove); } .down { color: var(--hawk); }
+  .limit { margin-top: 12px; border-left: 2px solid var(--review); background: var(--review-dim); border-radius: 0 8px 8px 0; padding: 11px 13px; }
+  .limit__l { font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--review); margin-bottom: 5px; display: flex; gap: 5px; }
+  .limit__t { font-size: 11px; line-height: 1.55; color: var(--d-text-2); margin: 0; }
+  .mp-sources { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .mp-sources .src { font-family: var(--mono); font-size: 8.5px; color: var(--d-text-4); display: flex; align-items: center; gap: 6px; line-height: 1.4; }
+  .mp-sources .src::before { content:''; width: 4px; height: 4px; border-radius: 1px; flex-shrink: 0; }
+  .mp-sources .src.real::before { background: var(--dove); }
+  .mp-sources .src.model::before { background: var(--neu); }
+  .mp-sources .src.illus::before { background: var(--review); }
+
+  /* ④ queue */
+  .queue { display: flex; flex-direction: column; gap: 8px; }
+  .q-card { border: 1px solid var(--d-line); border-radius: 9px; background: var(--d-card); padding: 12px 14px; }
+  .q-card__top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .q-card__date { font-family: var(--mono); font-size: 10.5px; }
+  .q-card__type { font-family: var(--mono); font-size: 8px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--d-line); color: var(--d-text-3); }
+  .q-card__score { margin-left: auto; font-family: var(--mono); font-size: 12px; }
+  .q-card__reasons { display: flex; flex-wrap: wrap; gap: 5px; }
+  .q-chip { font-family: var(--mono); font-size: 8px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--review); color: var(--review); background: var(--review-dim); }
+  .q-chip--alt { border-color: var(--d-line); color: var(--d-text-3); background: transparent; }
+
+  .mp-foot { padding: 24px 16px 8px; font-family: var(--mono); font-size: 8.5px; color: var(--d-text-4); line-height: 1.5; }
+
+  /* bottom tab bar */
+  .tab-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 64px; padding: 7px 6px 22px; background: rgba(255,255,255,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--d-line); display: grid; grid-template-columns: repeat(5,1fr); z-index: 20; }
+  .tab-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--d-text-4); }
+  .tab-item svg { width: 17px; height: 17px; }
+  .tab-item__l { font-family: 'DM Sans',sans-serif; font-size: 8.5px; }
+  .tab-item.active { color: var(--d-text); }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage__head">
+    <div>
+      <h1 class="stage__title">MacroPulse · Mobile</h1>
+      <p class="stage__sub">FOMC 鹰鸽分析 · 浅色 · 390×840 · CN / EN</p>
+    </div>
+  </div>
+
+  <div class="deck">
+    <div class="phone">
+      <div class="phone__screen">
+        <div class="phone__status">
+          <span>9:41</span>
+          <div class="phone__status-right">
+            <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="2.8" height="4" rx=".6" fill="currentColor"/><rect x="4.4" y="5" width="2.8" height="6" rx=".6" fill="currentColor"/><rect x="8.8" y="3" width="2.8" height="8" rx=".6" fill="currentColor"/><rect x="13.2" y="0" width="2.8" height="11" rx=".6" fill="currentColor"/></svg>
+            <svg width="24" height="11" viewBox="0 0 24 11"><rect x="0.5" y="0.5" width="20" height="10" rx="3" stroke="currentColor" stroke-opacity=".4" fill="none"/><rect x="2" y="2" width="17" height="7" rx="1.6" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="phone__notch"></div>
+
+        <div class="mp" data-screen-label="MacroPulse · Mobile">
+          <!-- app bar -->
+          <div class="mp-bar">
+            <div class="mp-bar__brand">临象<span class="lt">财经</span></div>
+            <div class="lang" id="lang">
+              <button data-lang="zh-CN" class="on">中文</button>
+              <button data-lang="en">EN</button>
+            </div>
+          </div>
+
+          <!-- masthead -->
+          <header class="mp-mast">
+            <p class="mp-mast__eyebrow"><span class="pulse"></span><span data-i18n="mast.eyebrow"></span></p>
+            <h1 class="mp-mast__title" data-i18n-html="mast.title"></h1>
+            <p class="mp-mast__lede" data-i18n="mast.lede"></p>
+            <div class="mp-mast__meta">
+              <div class="mp-mast__metric"><div class="v mono" id="meta-docs">—</div><div class="l" data-i18n="mast.m1"></div></div>
+              <div class="mp-mast__metric"><div class="v mono" id="meta-sm">—</div><div class="l" data-i18n="mast.m2"></div></div>
+              <div class="mp-mast__metric"><div class="v mono" id="meta-cov">—</div><div class="l" data-i18n="mast.m3"></div></div>
+              <div class="mp-mast__metric"><div class="v mono" id="meta-review">—</div><div class="l" data-i18n="mast.m4"></div></div>
+            </div>
+          </header>
+
+          <!-- ① timeline -->
+          <section class="mod">
+            <div class="mod__head"><span class="mod__num">01</span><h2 class="mod__title" data-i18n="m1.title"></h2></div>
+            <p class="mod__desc" data-i18n="m1.desc"></p>
+            <div class="legend">
+              <span class="legend__i"><span class="legend__sw" style="background:var(--hawk)"></span><span data-i18n="leg.hawk"></span></span>
+              <span class="legend__i"><span class="legend__sw" style="background:var(--dove)"></span><span data-i18n="leg.dove"></span></span>
+              <span class="legend__i"><span class="legend__sw" style="background:var(--neu)"></span><span data-i18n="leg.neu"></span></span>
+              <span class="legend__i"><span class="tl__type tl__type--S" style="position:static">S</span><span data-i18n="leg.stmt"></span></span>
+              <span class="legend__i"><span class="tl__type tl__type--M" style="position:static">M</span><span data-i18n="leg.min"></span></span>
+              <span class="legend__i"><span class="tl__flag">⚑</span><span data-i18n="leg.review"></span></span>
+            </div>
+            <div class="tl">
+              <div id="tl-body"></div>
+              <div class="tl__foot"><span data-i18n="tl.foot-l"></span></div>
+            </div>
+          </section>
+
+          <!-- ② diff -->
+          <section class="mod">
+            <div class="mod__head"><span class="mod__num">02</span><h2 class="mod__title" data-i18n="m2.title"></h2></div>
+            <p class="mod__desc" data-i18n="m2.desc"></p>
+            <div class="diff">
+              <div class="diff__head">
+                <div class="diff__route">
+                  <span class="mono" id="diff-from">—</span><span class="tag" id="diff-from-t">S</span>
+                  <span class="arrow">→</span>
+                  <span class="mono" id="diff-to">—</span><span class="tag" id="diff-to-t">S</span>
+                </div>
+                <div class="diff__counts"><span class="c-rep" id="diff-rep"></span><span class="c-add" id="diff-add"></span><span class="c-del" id="diff-del"></span></div>
+              </div>
+              <div id="diff-list"></div>
+              <div class="diff__note" data-i18n="diff.note"></div>
+            </div>
+          </section>
+
+          <!-- ③ attribution -->
+          <section class="mod">
+            <div class="mod__head"><span class="mod__num">03</span><h2 class="mod__title" data-i18n="m3.title"></h2></div>
+            <p class="mod__desc" data-i18n="m3.desc"></p>
+            <div class="wins" id="wins"></div>
+            <div class="evt">
+              <table>
+                <thead><tr><th data-i18n="evt.date"></th><th data-i18n="evt.score"></th><th>15m</th><th>1h</th><th>1d</th></tr></thead>
+                <tbody id="evt-body"></tbody>
+              </table>
+            </div>
+            <div class="limit">
+              <div class="limit__l"><span>⚑</span><span data-i18n="limit.label"></span></div>
+              <p class="limit__t" data-i18n="limit.text"></p>
+            </div>
+            <div class="mp-sources" id="mp-sources"></div>
+          </section>
+
+          <!-- ④ queue -->
+          <section class="mod">
+            <div class="mod__head"><span class="mod__num">04</span><h2 class="mod__title" data-i18n="m4.title"></h2></div>
+            <p class="mod__desc" data-i18n="m4.desc"></p>
+            <div class="queue" id="queue"></div>
+          </section>
+
+          <div class="mp-foot" data-i18n="foot.c"></div>
+
+          <!-- bottom tab bar -->
+          <div class="tab-bar">
+            <button class="tab-item"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tab-item__l">首页</span></button>
+            <button class="tab-item"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9h10M7 12h10M7 15h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-item__l">新闻</span></button>
+            <button class="tab-item active"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 4 4 4-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-item__l">MacroPulse</span></button>
+            <button class="tab-item"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-item__l">周报</span></button>
+            <button class="tab-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="1.5"/></svg><span class="tab-item__l">每日卦</span></button>
+          </div>
+        </div>
+        <div class="phone__home"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../macropulse-data.js"></script>
+<script>
+/* i18n (shared subset with desktop) */
+const I18N = {
+  'zh-CN': {
+    'mast.eyebrow':'FOMC 鹰鸽倾向 · 带评估闭环',
+    'mast.title':'措辞会变，<em>市场会验证</em>',
+    'mast.lede':'把美联储声明与纪要的鹰鸽倾向做成可溯源、被市场反应检验过的结构化分数。不确定的进入人工复核——样本仍然太小，我们如实承认。',
+    'mast.m1':'已分析文档','mast.m2':'声明·纪要','mast.m3':'覆盖区间','mast.m4':'待复核',
+    'm1.title':'鹰鸽分数时间线',
+    'm1.desc':'每篇一个总分（−5 极鸽…+5 极鹰），中轴对齐。从 2022 红色加息簇到 2025–26 绿色降息簇，一眼读出政策迁移。日期取自真实 FOMC 日程。',
+    'leg.hawk':'鹰·紧','leg.dove':'鸽·松','leg.neu':'中性','leg.stmt':'声明','leg.min':'纪要','leg.review':'待复核',
+    'tl.foot-l':'每次新 FOMC 会议自动追加 · 中轴=0 · 分数 −5…+5',
+    'm2.title':'最新红线对比',
+    'm2.desc':'最近两期声明逐处措辞改动。删红删除线、增绿，每处给出鹰／鸽方向与强度。',
+    'diff.note':'红线引用美联储原文、逐字保留不翻译——比对的是 Fed 的确切措辞。',
+    'm3.title':'归因回测 · 分数 vs 黄金',
+    'm3.desc':'用黄金（XAU）三个窗口的真实反应检验分数方向。鹰应压金价、鸽应推金价——命中即一致。',
+    'evt.date':'会议','evt.score':'分数',
+    'limit.label':'局限声明 · 不可弱化',
+    'limit.text':'样本仅 N=4，50% 命中率不构成统计显著；只用了黄金一个标的，未控混杂。这不是"预测准确率"，而是随会议增长、持续更新的检验框架。',
+    'm4.title':'人工裁决队列',
+    'm4.desc':'系统主动标出不放心的样本交人工复核——展示它知道自己可能在哪出错。',
+    'foot.c':'© 2026 临象财经 · 仅供研究参考，不构成投资建议',
+    'r.needs_review':'需复核','r.low_confidence':'低置信','r.quote_violation':'引用越界','r.price_conflict':'价格背离',
+    'd.hawkish':'偏鹰','d.dovish':'偏鸽','d.neutral':'中性',
+    'where.0':'利率指引','where.1':'通胀措辞','where.2':'就业评估','where.3':'资产负债表','where.4':'风险平衡','where.5':'前瞻措辞',
+  },
+  'en': {
+    'mast.eyebrow':'FOMC hawk–dove · with an evaluation loop',
+    'mast.title':'Wording shifts, <em>the market verifies</em>',
+    'mast.lede':'A traceable, market-tested read of how hawkish or dovish each Fed statement and minutes really is. Uncertain ones go to human review — and the sample is still small, which we say plainly.',
+    'mast.m1':'Docs','mast.m2':'Stmt·Min','mast.m3':'Coverage','mast.m4':'In review',
+    'm1.title':'Hawk–Dove Timeline',
+    'm1.desc':'One score per doc (−5 dovish … +5 hawkish), centre-aligned. From the red 2022 tightening cluster to the green 2025–26 easing cluster — the policy migration in one glance. Dates are the real FOMC calendar.',
+    'leg.hawk':'Hawk','leg.dove':'Dove','leg.neu':'Neutral','leg.stmt':'Stmt','leg.min':'Minutes','leg.review':'Review',
+    'tl.foot-l':'Appended after each FOMC meeting · axis=0 · score −5…+5',
+    'm2.title':'Latest Red-line Diff',
+    'm2.desc':'Every wording change between the two latest statements. Deletions struck red, additions green, each tagged hawkish / dovish with a strength.',
+    'diff.note':'The red-line quotes the Fed verbatim, untranslated — the comparison is against the Fed\'s exact wording.',
+    'm3.title':'Attribution · Score vs Gold',
+    'm3.desc':'Test the score\'s direction against gold\'s (XAU) real reaction over three windows. Hawkish should weigh on gold, dovish lift it — a hit means agreement.',
+    'evt.date':'Meeting','evt.score':'Score',
+    'limit.label':'Stated limitations · not softened',
+    'limit.text':'With N=4, a 50% hit-rate is not significant. A single instrument (gold), no control for confounders. Not a "prediction accuracy" — an evidence-gathering test that updates as meetings are added.',
+    'm4.title':'Adjudication Queue',
+    'm4.desc':'The system flags the samples it is unsure about for a human — showing it knows where it might be wrong.',
+    'foot.c':'© 2026 LinXiangFinance · Research only, not investment advice',
+    'r.needs_review':'needs_review','r.low_confidence':'low_confidence','r.quote_violation':'quote_violation','r.price_conflict':'price_conflict',
+    'd.hawkish':'hawkish','d.dovish':'dovish','d.neutral':'neutral',
+    'where.0':'Rate guidance','where.1':'Inflation','where.2':'Labor','where.3':'Balance sheet','where.4':'Balance of risks','where.5':'Forward guidance',
+  }
+};
+let LANG = 'zh-CN';
+function T(k){ return (I18N[LANG] && I18N[LANG][k] != null) ? I18N[LANG][k] : k; }
+
+const D = window.MACROPULSE_DATA;
+const MAXBAR = 0.44;
+
+function fillMeta(){
+  const m = D.meta, s=(id,v)=>{const e=document.getElementById(id); if(e) e.textContent=v;};
+  s('meta-docs', m.docs); s('meta-sm', `${m.statements}·${m.minutes}`); s('meta-cov', m.coverage); s('meta-review', `${m.inReview} ⚑`);
+}
+
+function renderTimeline(){
+  const body = document.getElementById('tl-body'); body.innerHTML='';
+  const byYear = {}; D.docs.forEach(d => (byYear[d.yr]=byYear[d.yr]||[]).push(d));
+  Object.keys(byYear).sort().forEach(yr => {
+    const ph = D.phases[yr];
+    const col = ph.cls==='hawk'?'var(--hawk)':ph.cls==='dove'?'var(--dove)':'var(--neu)';
+    const bg = ph.cls==='hawk'?'var(--hawk-dim)':ph.cls==='dove'?'var(--dove-dim)':'var(--neu-dim)';
+    const yh = document.createElement('div'); yh.className='tl__year';
+    yh.innerHTML = `<span class="y">${yr}</span><span class="phase" style="color:${col};background:${bg}">${LANG==='zh-CN'?ph.zh:ph.en}</span><span class="cnt">${byYear[yr].length}</span>`;
+    body.appendChild(yh);
+    byYear[yr].forEach(d => {
+      const side = d.score>0?'hawk':d.score<0?'dove':'neu';
+      const mag = Math.abs(d.score)/5 * MAXBAR * 100;
+      let bs, ss;
+      if (d.score>0){ bs=`left:50%;width:${mag}%`; ss=`left:calc(50% + ${mag}% + 5px)`; }
+      else if (d.score<0){ bs=`right:50%;width:${mag}%`; ss=`right:calc(50% + ${mag}% + 5px)`; }
+      else { bs=`left:calc(50% - 3px);width:6px`; ss=`left:calc(50% + 9px)`; }
+      const row = document.createElement('div'); row.className='tl__row';
+      row.innerHTML = `<div class="tl__meta"><span class="tl__type tl__type--${d.type}" style="position:static">${d.type}</span><span class="tl__date">${d.date}</span>${d.review?'<span class="tl__flag">⚑</span>':''}</div>
+        <div class="tl__bar-cell"><div class="axis"></div><div class="tl__bar tl__bar--${side}" style="${bs}"></div><div class="tl__score" style="${ss}">${d.score>0?'+':''}${d.score}</div></div>`;
+      body.appendChild(row);
+    });
+  });
+}
+
+function renderDiff(){
+  const s=(id,v)=>{const e=document.getElementById(id); if(e) e.textContent=v;};
+  s('diff-from', D.diff.fromDate); s('diff-from-t', D.diff.fromType); s('diff-to', D.diff.toDate); s('diff-to-t', D.diff.toType);
+  const ch=D.diff.changes;
+  const nDel=ch.filter(c=>c.del&&!c.add).length, nAdd=ch.filter(c=>c.add&&!c.del).length, nRep=ch.filter(c=>c.add&&c.del).length;
+  s('diff-rep', LANG==='zh-CN'?`改 ${nRep}`:`${nRep} chg`); s('diff-add', LANG==='zh-CN'?`增 ${nAdd}`:`${nAdd} add`); s('diff-del', LANG==='zh-CN'?`删 ${nDel}`:`${nDel} del`);
+  document.getElementById('diff-list').innerHTML = ch.map(c => {
+    const pips=[1,2,3].map(i=>`<span class="diff__pip ${i<=c.s?'on':''}"></span>`).join('');
+    const txt=(c.del?`<span class="diff__del">${c.del}</span> `:'')+(c.add?`<span class="diff__add">${c.add}</span>`:'');
+    const col=c.dir==='hawkish'?'var(--hawk)':c.dir==='dovish'?'var(--dove)':'var(--neu)';
+    return `<div class="diff__row"><div class="diff__where">${T('where.'+c.where)}</div><div class="diff__text">${txt}</div>
+      <div class="diff__foot"><span class="diff__badge diff__badge--${c.dir}">${T('d.'+c.dir)}</span><span class="diff__strength" style="color:${col}">${pips}</span></div></div>`;
+  }).join('');
+}
+
+function renderAttr(){
+  document.getElementById('wins').innerHTML = D.windows.map(x=>`
+    <div class="win"><div class="win__l">${x.l}<br>${LANG==='zh-CN'?'命中率':'hit-rate'}</div>
+    <div><span class="win__rate">${x.rate}</span><span class="win__n">% @N=${x.n}</span></div>
+    <div class="win__corr"><span>${LANG==='zh-CN'?'相关':'corr'}</span> ${x.corr}</div></div>`).join('');
+  function cell(r){ const m=r.m==='hit'?'<span class="evt__mark m-hit">✓</span>':r.m==='miss'?'<span class="evt__mark m-miss">✗</span>':'<span class="evt__mark m-neu">·</span>'; return `<span class="${r.v.startsWith('+')?'up':'down'}">${r.v}</span> ${m}`; }
+  document.getElementById('evt-body').innerHTML = D.events.map(e=>{
+    const side=e.score>0?'hawk':e.score<0?'dove':'neu', col=side==='hawk'?'var(--hawk)':side==='dove'?'var(--dove)':'var(--neu)', bg=side==='hawk'?'var(--hawk-dim)':side==='dove'?'var(--dove-dim)':'var(--neu-dim)';
+    return `<tr><td>${e.date}</td><td><span class="evt__chip" style="color:${col};background:${bg}">${e.score>0?'+':''}${e.score}</span></td><td>${cell(e.r15)}</td><td>${cell(e.r1h)}</td><td>${cell(e.r1d)}</td></tr>`;
+  }).join('');
+  const sc=D.sources, pick=o=>LANG==='zh-CN'?o.zh:o.en;
+  document.getElementById('mp-sources').innerHTML = `<span class="src real">${pick(sc.dates)}</span><span class="src model">${pick(sc.scores)}</span><span class="src illus">${pick(sc.gold)}</span>`;
+}
+
+function renderQueue(){
+  document.getElementById('queue').innerHTML = D.queue.map(q=>{
+    const col=q.score>0?'var(--hawk)':q.score<0?'var(--dove)':'var(--neu)';
+    const chips=q.reasons.map((r,i)=>`<span class="q-chip ${i>0?'q-chip--alt':''}">${T('r.'+r)}</span>`).join('');
+    return `<div class="q-card"><div class="q-card__top"><span class="q-card__date">${q.date}</span><span class="q-card__type">${q.type}</span><span class="q-card__score" style="color:${col}">${q.score>0?'+':''}${q.score}</span></div><div class="q-card__reasons">${chips}</div></div>`;
+  }).join('');
+}
+
+function applyI18n(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=T(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>el.innerHTML=T(el.dataset.i18nHtml));
+}
+function renderAll(){ applyI18n(); fillMeta(); renderTimeline(); renderDiff(); renderAttr(); renderQueue(); }
+
+document.getElementById('lang').addEventListener('click', e=>{
+  const b=e.target.closest('[data-lang]'); if(!b) return;
+  LANG=b.dataset.lang;
+  document.querySelectorAll('#lang button').forEach(x=>x.classList.toggle('on', x.dataset.lang===LANG));
+  try{ localStorage.setItem('mp-lang', LANG); }catch(_){}
+  renderAll();
+});
+try{ const s=localStorage.getItem('mp-lang'); if(s){ LANG=s; document.querySelectorAll('#lang button').forEach(x=>x.classList.toggle('on', x.dataset.lang===LANG)); } }catch(_){}
+renderAll();
+</script>
+</body>
+</html>

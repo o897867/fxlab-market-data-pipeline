@@ -1,0 +1,286 @@
+/* ═══════════════════════════════════════════════════════════════════
+ * 临象财经 · LinXiangFinance — Design Tokens
+ * ───────────────────────────────────────────────────────────────────
+ * Editorial financial intelligence. Serif for titles, sans for UI,
+ * mono for metadata. Quiet surfaces, sparing color.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=DM+Mono:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Symbols+2&display=swap');
+
+:root {
+  /* ── Type families ───────────────────────────────────────── */
+  --font-serif:   'Lora', 'Noto Serif SC', 'Noto Sans Symbols 2', 'Times New Roman', serif;
+  --font-gua:     'Noto Sans Symbols 2', 'Noto Serif SC', 'Lora', serif; /* I-Ching hexagrams + trigrams */
+  --font-sans:    'DM Sans', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:    'DM Mono', 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+
+  /* ── Type scale (compact editorial — body ~13px) ─────────── */
+  --fs-display:   2rem;     /* 32px — hero titles, usually Lora 400 italic hybrid */
+  --fs-h1:        1.625rem; /* 26px — masthead */
+  --fs-h2:        1.25rem;  /* 20px — section titles (serif 500) */
+  --fs-h3:        0.9375rem;/* 15px — card titles (serif 500) */
+  --fs-body:      0.8125rem;/* 13px — default body copy */
+  --fs-body-lg:   0.875rem; /* 14px — emphasized body */
+  --fs-small:     0.75rem;  /* 12px — meta, descriptions */
+  --fs-micro:     0.6875rem;/* 11px — timestamps, labels */
+  --fs-mono:      0.625rem; /* 10px — eyebrow, source, tracking 0.10em+ */
+
+  --lh-tight:     1.35;  /* @kind font */
+  --lh-normal:    1.55;  /* @kind font */
+  --lh-loose:     1.75;  /* @kind font */
+
+  --ls-eyebrow:   0.14em;
+  --ls-label:     0.10em;
+  --ls-tight:    -0.01em;
+
+  /* ── Foreground (light) ──────────────────────────────────── */
+  --text:         #1a1a1a;   /* primary copy */
+  --text-2:       #1f2933;   /* headings (slightly cooler) */
+  --text-muted:   #6b7280;   /* secondary */
+  --text-tertiary:#999;      /* captions, timestamps */
+  --text-quiet:   #c0c0c0;   /* eyebrows, inert */
+
+  /* ── Surfaces (light) ────────────────────────────────────── */
+  --bg:           #f4f5f8;   /* app background */
+  --bg-paper:     #ffffff;   /* cards, articles */
+  --bg-secondary: #f8fafc;   /* hover, subtle fill */
+  --panel:        #ffffff;
+  --panel-2:      #f8f9fb;
+
+  /* ── Rules & borders ─────────────────────────────────────── */
+  --border:       #e5e5e5;   /* hairline (0.5px–1px) */
+  --border-soft:  #f0f0f0;   /* even softer */
+  --border-brand: #e5e7eb;   /* legacy alias */
+
+  /* ── Brand accent (restrained) ───────────────────────────── */
+  --primary:      #3b82f6;   /* links, active state */
+  --primary-600:  #2563eb;
+  --primary-700:  #1d4ed8;
+  --ring:         rgba(59,130,246,0.35);
+
+  /* ── Sentiment / I-Ching tags ────────────────────────────── */
+  --tag-green-bg:     #f0fdf4;
+  --tag-green-border: #86efac;
+  --tag-green-text:   #166534;
+  --tag-amber-bg:     #fffbeb;
+  --tag-amber-border: #fcd34d;
+  --tag-amber-text:   #92400e;
+  --tag-red-bg:       #fef2f2;
+  --tag-red-border:   #fca5a5;
+  --tag-red-text:     #991b1b;
+
+  /* Fortune / I-Ching full 7-step spectrum */
+  --luck-daji:    #22c55e;   /* 大吉 */
+  --luck-ji:      #4ade80;   /* 吉   */
+  --luck-xiaoji:  #facc15;   /* 小吉 */
+  --luck-ping:    #f59e0b;   /* 平   */
+  --luck-xian:    #f97316;   /* 险   */
+  --luck-xiong:   #ef4444;   /* 凶   */
+  --luck-daxiong: #dc2626;   /* 大凶 */
+
+  /* ── Hawk / Dove monetary-policy semantics ───────────────────
+   * Financial-grade, fixed meaning across the whole system:
+   *   HAWK = warm red (tightening)   DOVE = teal-green (easing)   NEUTRAL = grey
+   * Teal-green is deliberately distinct from sentiment-green so a
+   * "dovish" signal never reads as a "positive news" badge.
+   * Light-surface values first; *-dk are tuned for dark MacroPulse. */
+  --hawk:        #d8453e;   /* warm red */
+  --hawk-soft:   #f4c7c4;
+  --hawk-bg:     #fdeceb;
+  --hawk-dk:     #f06b62;   /* on near-black */
+  --hawk-dk-dim: rgba(240,107,98,0.16);
+
+  --dove:        #0f9b8e;   /* teal-green */
+  --dove-soft:   #b4e6df;
+  --dove-bg:     #e6f6f3;
+  --dove-dk:     #2dd4bf;   /* on near-black */
+  --dove-dk-dim: rgba(45,212,191,0.15);
+
+  --neutral:     #6b7280;   /* grey */
+  --neutral-dk:  #8b94a3;
+  --neutral-dk-dim: rgba(139,148,163,0.16);
+
+  /* Adjudication / review amber (distinct from sentiment amber) */
+  --review:      #b9802a;
+  --review-dk:   #e0a44a;
+  --review-dk-dim: rgba(224,164,74,0.14);
+
+  /* ── Spacing (8px base, but compact; 4 is common) ────────── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+  --sp-9: 64px;
+
+  /* ── Radii ───────────────────────────────────────────────── */
+  --radius-xs:  4px;   /* pills, selects, search inputs */
+  --radius-sm:  6px;   /* buttons */
+  --radius:     8px;   /* cards, feature tiles */
+  --radius-lg:  12px;  /* weekly card, fortune card, CTA */
+  --radius-pill: 999px;
+
+  /* ── Shadows (very restrained) ───────────────────────────── */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow:    0 2px 10px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 6px 20px rgba(15, 23, 42, 0.12);
+
+  /* ── Motion ──────────────────────────────────────────────── */
+  --t-fast:   120ms;  /* @kind other */
+  --t-base:   150ms;  /* @kind other */
+  --t-slow:   300ms;  /* @kind other */
+  --easing:   ease;   /* @kind other */
+
+  /* ── Reading column ──────────────────────────────────────── */
+  --measure:  720px;  /* primary editorial column */
+  --measure-narrow: 520px; /* hero copy, fortune */
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Dark theme — inverts to near-black paper
+ * ═══════════════════════════════════════════════════════════════════ */
+[data-theme="dark"] {
+  --text:          #e5e5e5;
+  --text-2:        #e5e7eb;
+  --text-muted:    #aaa;
+  --text-tertiary: #666;
+  --text-quiet:    #555;
+
+  --bg:            #0f0f0f;
+  --bg-paper:      #1a1a1a;
+  --bg-secondary:  #1a1a1a;
+  --panel:         #0f172a;
+  --panel-2:       #111827;
+
+  --border:        #2a2a2a;
+  --border-soft:   #222;
+  --border-brand:  #1f2937;
+
+  --primary:       #60a5fa;
+  --primary-600:   #3b82f6;
+  --primary-700:   #2563eb;
+  --ring:          rgba(96,165,250,0.35);
+
+  --tag-green-bg:     rgba(34, 197, 94, 0.10);
+  --tag-green-border: #166534;
+  --tag-green-text:   #86efac;
+  --tag-amber-bg:     rgba(251, 191, 36, 0.10);
+  --tag-amber-border: #92400e;
+  --tag-amber-text:   #fcd34d;
+  --tag-red-bg:       rgba(239, 68, 68, 0.10);
+  --tag-red-border:   #991b1b;
+  --tag-red-text:     #fca5a5;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow:    0 6px 20px rgba(0,0,0,0.35);
+  --shadow-lg: 0 14px 40px rgba(0,0,0,0.45);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Semantic type primitives — use these instead of raw sizes.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+.lx-hero-title {
+  font-family: var(--font-serif);
+  font-size:   clamp(1.75rem, 4vw, 2rem);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  color: var(--text);
+  margin: 0;
+}
+.lx-hero-title em,
+.lx-hero-em {
+  font-style: italic;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.lx-masthead {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h1);
+  font-weight: 400;
+  letter-spacing: var(--ls-tight);
+  color: var(--text);
+  margin: 0;
+}
+
+.lx-section-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  color: var(--text);
+  margin: 0;
+}
+
+.lx-card-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  color: var(--text);
+  margin: 0;
+}
+
+.lx-body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-loose);
+  color: var(--text-muted);
+}
+
+.lx-body-tight {
+  font-family: var(--font-sans);
+  font-size: var(--fs-small);
+  line-height: var(--lh-normal);
+  color: var(--text-muted);
+}
+
+.lx-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  letter-spacing: var(--ls-eyebrow);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+.lx-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  letter-spacing: var(--ls-label);
+  color: var(--text-tertiary);
+}
+
+.lx-meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+}
+
+.lx-source {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  letter-spacing: 0.09em;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Preview-card reset — minimal so token cards read clean
+ * ═══════════════════════════════════════════════════════════════════ */
+.lx-card-host,
+body.lx-card-host {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  color: var(--text);
+  background: var(--bg-paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- @dsCard group="Brand" name="Brand" subtitle="Wordmark, tagline, mascot, partners" viewport="1120x1600" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 48px; background: var(--bg); font-family: var(--font-sans); color: var(--text); }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  h1 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .sub { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 32px; }
+  .group-label { display: flex; align-items: center; gap: 14px; margin: 36px 0 18px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .wordmarks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .wm { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; padding: 40px 32px; }
+  .wm.dark { background: #0f0f0f; color: #fff; border-color: #222; }
+  .wm .mark { font-family: var(--font-serif); font-size: 32px; font-weight: 500; letter-spacing: -0.01em; line-height: 1; }
+  .wm .mark .lite { font-weight: 300; color: var(--text-muted); margin-left: 10px; }
+  .wm.dark .mark .lite { color: #888; }
+  .wm .en { font-family: var(--font-serif); font-size: 22px; font-weight: 400; margin-top: 8px; }
+  .wm .en .finance { font-weight: 300; color: var(--text-muted); margin-left: 6px; }
+  .wm.dark .en .finance { color: #888; }
+  .wm .tag { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--text-tertiary); margin-top: 18px; text-transform: uppercase; }
+  .wm.dark .tag { color: #666; }
+
+  .mascot-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+  .mascot { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .mascot img { display: block; width: 100%; height: 220px; object-fit: cover; }
+  .mascot .cap { padding: 16px 20px; }
+  .mascot .cap h4 { font-family: var(--font-serif); font-size: 15px; font-weight: 500; margin: 0 0 4px; }
+  .mascot .cap p { font-family: var(--font-sans); font-size: 12px; line-height: 1.6; color: var(--text-muted); margin: 0; }
+
+  .tagline { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 12px; padding: 48px 56px; }
+  .tagline .eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 20px; }
+  .tagline h2 { font-family: var(--font-serif); font-size: 36px; font-weight: 400; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 12px; max-width: 680px; }
+  .tagline h2 em { font-style: italic; color: var(--text-muted); }
+  .tagline .en { font-family: var(--font-serif); font-size: 18px; font-style: italic; color: var(--text-muted); margin: 0 0 20px; }
+  .tagline .desc { font-family: var(--font-sans); font-size: 13px; line-height: 1.75; color: var(--text-muted); max-width: 520px; margin: 0; }
+
+  .brokers { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; padding: 28px; }
+  .brokers .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; align-items: center; }
+  .brokers .cell { height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 16px; }
+  .brokers .cell img { max-width: 100%; max-height: 100%; object-fit: contain; filter: grayscale(0%); opacity: 0.85; }
+  .brokers .cell img:hover { opacity: 1; }
+
+  .do-dont { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .dd { border-radius: 8px; padding: 22px 24px; border: 1px solid; }
+  .dd.do { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  .dd.dont { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .dd h4 { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 12px; }
+  .dd ul { margin: 0; padding-left: 18px; font-family: var(--font-sans); font-size: 13px; line-height: 1.7; }
+  .dd li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Brand</h1>
+  <p class="sub">Wordmark · tagline · mascot · partner logos</p>
+
+  <div class="group-label">Typeset wordmarks</div>
+  <div class="wordmarks">
+    <div class="wm">
+      <div class="mark">临象<span class="lite">财经</span></div>
+      <div class="en">LinXiang<span class="finance">Finance</span></div>
+      <p class="tag">Primary lockup · paper</p>
+    </div>
+    <div class="wm dark">
+      <div class="mark">临象<span class="lite">财经</span></div>
+      <div class="en">LinXiang<span class="finance">Finance</span></div>
+      <p class="tag">Dark surface variant</p>
+    </div>
+  </div>
+
+  <div class="group-label">Tagline</div>
+  <div class="tagline">
+    <p class="eyebrow">面向散户的金融资讯平台</p>
+    <h2>万象皆声，<em>唯静者能听</em></h2>
+    <p class="en">All is noise — <em>only the still can hear.</em></p>
+    <p class="desc">我们为普通投资者提供简洁、及时、不废话的市场资讯与交易参考。每天两次更新，AI 帮你过滤噪音，只留下该看的那几条。</p>
+  </div>
+
+  <div class="group-label">Mascot · brain motif</div>
+  <div class="mascot-row">
+    <div class="mascot">
+      <img src="../assets/brain.png" alt="Glitchy neon brain">
+      <div class="cap">
+        <h4>The glitch-brain</h4>
+        <p>Informal mascot / favicon. Reserve for hero artwork and meta imagery — never a wordmark replacement. No recolor, no stretch.</p>
+      </div>
+    </div>
+    <div class="mascot" style="display:flex; flex-direction:column; justify-content:center; padding: 28px 28px; background: #0f0f0f; color: #fff; border-color: #222;">
+      <div style="font-family:var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: #666; text-transform: uppercase; margin-bottom: 16px;">Usage</div>
+      <ul style="margin:0; padding-left:18px; font-family:var(--font-sans); font-size:13px; line-height:1.7; color:#aaa;">
+        <li>32×32 favicon (untouched)</li>
+        <li>Hero artwork on dark surfaces</li>
+        <li>Social sharing card</li>
+        <li style="color:#fca5a5;">Do not use as logo in running copy</li>
+        <li style="color:#fca5a5;">Do not recolor or remove the RGB split</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="group-label">Partner brokers</div>
+  <div class="brokers">
+    <div class="grid">
+      <div class="cell"><img src="../assets/broker-logos/ava.png" alt="AvaTrade"></div>
+      <div class="cell"><img src="../assets/broker-logos/ebc.png" alt="EBC"></div>
+      <div class="cell"><img src="../assets/broker-logos/exness.png" alt="Exness"></div>
+      <div class="cell"><img src="../assets/broker-logos/fxcm.png" alt="FXCM"></div>
+      <div class="cell"><img src="../assets/broker-logos/ic.png" alt="IC Markets"></div>
+      <div class="cell"><img src="../assets/broker-logos/pepperstone.png" alt="Pepperstone"></div>
+      <div class="cell"><img src="../assets/broker-logos/tmgm.png" alt="TMGM"></div>
+      <div class="cell"><img src="../assets/broker-logos/ec.png" alt="Eightcap"></div>
+    </div>
+  </div>
+
+  <div class="group-label">Voice · do & don't</div>
+  <div class="do-dont">
+    <div class="dd do">
+      <h4>Voice · DO</h4>
+      <ul>
+        <li>Lead with Chinese, let English follow in sentence case</li>
+        <li>End CTAs with a literal arrow: 立即开户 →</li>
+        <li>Say "we" (我们), never "I"</li>
+        <li>Keep disclaimers dry and occasionally dry-witted on Fortune only</li>
+        <li>Use mono type for any number, timestamp, or source</li>
+      </ul>
+    </div>
+    <div class="dd dont">
+      <h4>Voice · DON'T</h4>
+      <ul>
+        <li>No exclamation marks anywhere</li>
+        <li>No Title Case English</li>
+        <li>No emoji in editorial or marketing copy</li>
+        <li>No "unlock", "revolutionary", "game-changing" language</li>
+        <li>No emoji icons — use Lucide at stroke 1.5 instead</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

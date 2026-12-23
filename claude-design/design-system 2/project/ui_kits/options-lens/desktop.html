@@ -1,0 +1,453 @@
+<!doctype html>
+<!-- @dsCard group="UI Kit — Web" name="期权透镜 · Desktop" subtitle="单股聚焦 · 3 股横滑切换 · 3 栏工作区(价格轴对齐)· 1080p 密度 · 零术语非红绿" viewport="1560x1000" -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>期权透镜 · Options Lens (Desktop)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/brain.png">
+<link rel="stylesheet" href="../../colors_and_type.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans','Noto Sans SC',sans-serif;
+    background: #eef0f4; color: #1a1a1a; min-height: 100vh;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    font-variant-numeric: tabular-nums;
+  }
+  button, a, input, select { font: inherit; color: inherit; }
+  button { background: none; border: none; cursor: pointer; padding: 0; }
+  .mono { font-family: 'DM Mono','JetBrains Mono','SF Mono',monospace; font-variant-numeric: tabular-nums; }
+
+  :root {
+    --ol-paper:#ffffff; --ol-soft:#f8fafc; --ol-bg:#eef0f4;
+    --ol-line:#e5e5e5; --ol-line-soft:#f0f0f0;
+    --ol-ink:#1a1a1a; --ol-2:#4b5563; --ol-3:#8a909c; --ol-4:#b4bac4;
+    --ol-up:#0f766e;  --ol-up-soft:#d7f1ec;  --ol-up-wall:#0b5d57;
+    --ol-prot:#b45309; --ol-prot-soft:#f8e6cf; --ol-prot-wall:#8a3f07;
+    --serif:'Lora','Noto Serif SC',serif;
+  }
+
+  /* ── Header ── */
+  .dt-head {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    padding: 0 40px; height: 58px;
+    background: rgba(255,255,255,0.92); backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--ol-line);
+  }
+  .dt-brand { font-family: var(--serif); font-size: 19px; font-weight: 500; letter-spacing: -0.01em; }
+  .dt-brand .lt { color: var(--ol-3); font-weight: 400; }
+  .dt-head__r { display: flex; align-items: center; gap: 22px; }
+  .dt-expiry { display: flex; align-items: center; gap: 8px; }
+  .dt-expiry__lab { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ol-3); }
+  .dt-expiry select {
+    font-family: 'DM Mono',monospace; font-size: 13px; color: var(--ol-ink);
+    padding: 6px 28px 6px 11px; border: 1px solid var(--ol-line); border-radius: 8px; background: var(--ol-paper);
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='%238a909c' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  .dt-hint { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ol-4); }
+  .dt-hint kbd { font-family: var(--mono); border: 1px solid var(--ol-line); border-radius: 4px; padding: 1px 5px; color: var(--ol-3); background: var(--ol-soft); }
+
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 22px 40px 56px; }
+
+  /* ── Stock switcher (horizontal, 3 up) ── */
+  .switch { display: flex; align-items: stretch; gap: 14px; margin-bottom: 22px; }
+  .sw-arrow { flex: 0 0 44px; border: 1px solid var(--ol-line); border-radius: 12px; background: var(--ol-paper); color: var(--ol-2); display: flex; align-items: center; justify-content: center; transition: background 140ms, color 140ms; }
+  .sw-arrow:hover { background: var(--ol-ink); color: #fff; border-color: var(--ol-ink); }
+  .sw-arrow svg { width: 18px; height: 18px; }
+  .sw-rail { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .sw-card {
+    text-align: left; border: 1px solid var(--ol-line); border-radius: 14px; background: var(--ol-paper);
+    padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; position: relative; transition: border-color 140ms, box-shadow 140ms, transform 140ms;
+  }
+  .sw-card:hover { border-color: var(--ol-3); }
+  .sw-card.on { border-color: var(--ol-ink); box-shadow: 0 0 0 1px var(--ol-ink), 0 8px 22px -14px rgba(20,22,30,0.5); }
+  .sw-card.on::before { content:''; position:absolute; left:18px; right:18px; bottom:-1px; height:2px; background:var(--ol-ink); border-radius:2px 2px 0 0; }
+  .sw-top { display: flex; align-items: baseline; gap: 8px; }
+  .sw-tk { font-family: 'DM Mono',monospace; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+  .sw-cn { font-family: var(--serif); font-size: 12.5px; color: var(--ol-3); }
+  .sw-px { margin-left: auto; font-family: 'DM Mono',monospace; font-size: 15px; }
+  .sw-chg { font-family: 'DM Mono',monospace; font-size: 11px; color: var(--ol-2); }
+  .sw-take { font-family: 'DM Sans',sans-serif; font-size: 11.5px; line-height: 1.4; color: var(--ol-3); }
+  .sw-take b { color: var(--ol-2); font-weight: 600; }
+
+  /* ── Focus title ── */
+  .focus-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
+  .focus-head__tk { font-family: var(--serif); font-size: 25px; font-weight: 500; letter-spacing: -0.015em; }
+  .focus-head__cn { font-family: var(--serif); font-size: 15px; color: var(--ol-3); }
+  .focus-head__lead { font-family: 'DM Sans',sans-serif; font-size: 13px; color: var(--ol-2); margin-left: auto; }
+  .focus-head__lead b { color: var(--ol-ink); font-weight: 600; }
+
+  /* ── 3-column workspace ── */
+  .cols { display: grid; grid-template-columns: 1.15fr 0.95fr 0.78fr; gap: 18px; align-items: stretch; }
+  .card { background: var(--ol-paper); border: 1px solid var(--ol-line); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; }
+  .card__eyebrow { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ol-3); margin: 0 0 12px; }
+  .card__eyebrow .n { color: var(--ol-4); }
+  .card__eyebrow .rule { flex: 1; height: 1px; background: var(--ol-line); }
+
+  .lead { font-family: var(--serif); font-size: 17px; font-weight: 400; line-height: 1.4; letter-spacing: -0.005em; margin: 0 0 6px; min-height: 48px; }
+  .lead em { font-style: normal; font-weight: 600; }
+  .lead .rng { font-family: 'DM Mono',monospace; font-weight: 500; }
+  .lead .q { color: var(--ol-3); }
+
+  .plot { position: relative; height: 400px; margin-top: 6px; }
+  .band-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .band-area { fill: var(--ol-ink); opacity: 0.06; }
+  .band-edge { fill: none; stroke: var(--ol-ink); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.5; }
+  .band-mid  { fill: none; stroke: var(--ol-ink); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.22; }
+  .band-hist { fill: none; stroke: var(--ol-ink); stroke-width: 1.6; }
+  .band-dot  { fill: var(--ol-ink); }
+  .band-vline{ stroke: var(--ol-line); stroke-width: 1; }
+  .band-lab  { font-family: 'DM Mono',monospace; font-size: 11px; fill: var(--ol-2); }
+  .band-ax   { font-family: 'DM Mono',monospace; font-size: 10px; fill: var(--ol-3); letter-spacing: 0.04em; }
+  .band-guide{ stroke: var(--ol-line); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.65; }
+
+  .caption { font-family: 'DM Sans',sans-serif; font-size: 12px; line-height: 1.5; color: var(--ol-3); margin: 12px 0 0; }
+  .foot-honest { font-family: 'DM Sans',sans-serif; font-size: 10.5px; line-height: 1.45; color: var(--ol-4); margin: 8px 0 0; }
+
+  /* ladder */
+  .lad-labels { display: flex; justify-content: space-between; font-family: 'DM Mono',monospace; font-size: 10px; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .lad-labels .l { color: var(--ol-prot); }
+  .lad-labels .r { color: var(--ol-up); }
+  .dl { position: relative; height: 100%; }
+  .dl-axis { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ol-line); transform: translateX(-0.5px); }
+  .dl-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ol-line); opacity: 0.7; }
+  .dl-row { position: absolute; left: 0; right: 0; height: 24px; transform: translateY(-50%); display: grid; grid-template-columns: 1fr 52px 1fr; align-items: center; cursor: pointer; }
+  .dl-track { height: 17px; position: relative; display: flex; align-items: center; }
+  .dl-track--l { justify-content: flex-end; }
+  .dl-track--r { justify-content: flex-start; }
+  .dl-bar { height: 15px; border-radius: 3px; opacity: 0.8; transition: opacity 140ms; }
+  .dl-track--l .dl-bar { background: var(--ol-prot-soft); border-right: 2px solid var(--ol-prot); }
+  .dl-track--r .dl-bar { background: var(--ol-up-soft); border-left: 2px solid var(--ol-up); }
+  .dl-row[data-wall="up"]   .dl-track--r .dl-bar { background: var(--ol-up);   border-left-color: var(--ol-up-wall); opacity: 0.92; }
+  .dl-row[data-wall="prot"] .dl-track--l .dl-bar { background: var(--ol-prot); border-right-color: var(--ol-prot-wall); opacity: 0.92; }
+  .dl-row:hover .dl-bar, .dl-row.sel .dl-bar { opacity: 1; }
+  .dl-price { font-family: 'DM Mono',monospace; font-size: 11.5px; text-align: center; color: var(--ol-2); background: var(--ol-paper); position: relative; z-index: 2; }
+  .dl-row:hover .dl-price, .dl-row.sel .dl-price { color: var(--ol-ink); font-weight: 500; }
+  .dl-now { position: absolute; left: 0; right: 0; height: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; z-index: 3; }
+  .dl-now__line { flex: 1; height: 1px; background: var(--ol-ink); opacity: 0.3; }
+  .dl-now__tag { font-family: 'DM Mono',monospace; font-size: 10px; color: var(--ol-ink); background: var(--ol-paper); padding: 1px 6px; white-space: nowrap; }
+  .dl-bandtag { position: absolute; right: 0; transform: translateY(-50%); font-family: 'DM Mono',monospace; font-size: 9px; letter-spacing: 0.05em; color: var(--ol-3); background: var(--ol-paper); padding: 1px 5px; z-index: 3; }
+
+  .lad-detail { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--ol-line); border-radius: 11px; background: var(--ol-soft); font-family: 'DM Sans',sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--ol-2); min-height: 46px; }
+  .lad-detail .mono { color: var(--ol-ink); font-weight: 500; }
+  .lad-detail .up { color: var(--ol-up); font-weight: 600; }
+  .lad-detail .prot { color: var(--ol-prot); font-weight: 600; }
+
+  /* right column: ask + digest */
+  .ask__title { font-family: var(--serif); font-size: 16px; font-weight: 500; margin: 0 0 3px; }
+  .ask__sub { font-family: 'DM Sans',sans-serif; font-size: 12px; line-height: 1.45; color: var(--ol-3); margin: 0 0 14px; }
+  .ask__field { display: flex; align-items: center; border: 1px solid var(--ol-line); border-radius: 11px; padding: 0 14px; height: 54px; background: var(--ol-soft); transition: border-color 150ms, box-shadow 150ms, background 150ms; }
+  .ask__field:focus-within { border-color: var(--ol-ink); box-shadow: 0 0 0 3px rgba(26,26,26,0.07); background: var(--ol-paper); }
+  .ask__pfx { font-family: 'DM Mono',monospace; font-size: 21px; color: var(--ol-3); margin-right: 6px; }
+  .ask__input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: 'DM Mono',monospace; font-size: 23px; font-weight: 500; letter-spacing: -0.01em; color: var(--ol-ink); }
+  .ask__steppers { display: flex; flex-direction: column; gap: 3px; }
+  .ask__step { width: 28px; height: 23px; border: 1px solid var(--ol-line); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono',monospace; font-size: 14px; color: var(--ol-2); background: var(--ol-paper); }
+  .ask__step:hover { background: var(--ol-soft); color: var(--ol-ink); }
+  .ask__prob { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 6px; }
+  .ask__pct { font-family: 'DM Mono',monospace; font-size: 34px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+  .ask__mood { font-family: 'DM Mono',monospace; font-size: 11px; letter-spacing: 0.04em; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ol-line); color: var(--ol-2); }
+  .ask__sentence { font-family: 'DM Sans',sans-serif; font-size: 13px; line-height: 1.6; color: var(--ol-2); margin: 0; }
+  .ask__sentence b { font-weight: 600; color: var(--ol-ink); }
+
+  .digest { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--ol-line-soft); }
+  .digest__h { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ol-3); margin: 0 0 12px; }
+  .digest__item { display: flex; gap: 10px; margin-bottom: 12px; }
+  .digest__dot { flex: 0 0 5px; width: 5px; height: 5px; border-radius: 999px; background: var(--ol-ink); margin-top: 7px; }
+  .digest__item p { font-family: 'DM Sans',sans-serif; font-size: 12.5px; line-height: 1.55; color: var(--ol-2); margin: 0; }
+  .digest__item p b { color: var(--ol-ink); font-weight: 600; }
+  .digest__item .up { color: var(--ol-up); font-weight: 600; }
+  .digest__item .prot { color: var(--ol-prot); font-weight: 600; }
+
+  .spacer { flex: 1; }
+</style>
+</head>
+<body>
+
+<header class="dt-head">
+  <span class="dt-brand">期权<span class="lt">透镜</span></span>
+  <div class="dt-head__r">
+    <span class="dt-hint">← → 切换股票 · <kbd>◀</kbd><kbd>▶</kbd></span>
+    <div class="dt-expiry">
+      <span class="dt-expiry__lab">到期日</span>
+      <select id="expiry">
+        <option value="6/20">6/20 · 近月</option>
+        <option value="7/18" selected>7/18</option>
+        <option value="8/15">8/15 · 远月</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<div class="wrap" data-screen-label="期权透镜 · Desktop">
+
+  <!-- horizontal stock switcher -->
+  <div class="switch">
+    <button class="sw-arrow" id="prev" aria-label="上一只"><svg viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="sw-rail" id="rail"></div>
+    <button class="sw-arrow" id="next" aria-label="下一只"><svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+
+  <div class="focus-head">
+    <span class="focus-head__tk" id="fh-tk">MU</span>
+    <span class="focus-head__cn" id="fh-cn">美光科技</span>
+    <span class="focus-head__lead" id="fh-lead"></span>
+  </div>
+
+  <div class="cols">
+    <!-- ① band -->
+    <section class="card">
+      <p class="card__eyebrow"><span class="n">01</span><span>预期范围 · EXPECTED RANGE</span><span class="rule"></span></p>
+      <p class="lead" id="lead-range"></p>
+      <div class="plot"><svg class="band-svg" id="band" viewBox="0 0 520 400" preserveAspectRatio="none"></svg></div>
+      <p class="caption">阴影 = 市场押注的波动范围,越宽说明市场越不确定。左侧是最近走势,从现价向右张开到到期日。</p>
+      <p class="foot-honest">范围由当前期权价格反推,反映市场此刻的预期 —— 不是保证,也不是预测。</p>
+    </section>
+
+    <!-- ② ladder -->
+    <section class="card">
+      <p class="card__eyebrow"><span class="n">02</span><span>押注分布 · WHERE THE MONEY IS</span><span class="rule"></span></p>
+      <p class="lead" id="lead-dist"></p>
+      <div class="lad-labels"><span class="l">← 赌跌 · 买保护</span><span class="r">赌涨 →</span></div>
+      <div class="plot"><div class="dl" id="ladder"></div></div>
+      <div class="lad-detail" id="lad-detail"></div>
+      <p class="foot-honest">数据为未平仓合约量,截至昨日收盘,盘中不实时更新。价格轴与左侧预期范围对齐。</p>
+    </section>
+
+    <!-- ③ ask + digest -->
+    <section class="card">
+      <p class="card__eyebrow"><span class="n">03</span><span>问问市场 · ASK THE MARKET</span><span class="rule"></span></p>
+      <h2 class="ask__title">到了你的目标价,有多大可能?</h2>
+      <p class="ask__sub">输入一个价格,看市场怎么定价它的概率。</p>
+      <div class="ask__field">
+        <span class="ask__pfx">$</span>
+        <input class="ask__input" id="target" type="text" inputmode="decimal" value="130">
+        <div class="ask__steppers">
+          <button class="ask__step" data-step="1" aria-label="加">+</button>
+          <button class="ask__step" data-step="-1" aria-label="减">−</button>
+        </div>
+      </div>
+      <div class="ask__prob">
+        <span class="ask__pct" id="pct">28%</span>
+        <span class="ask__mood" id="mood">机会一般</span>
+      </div>
+      <p class="ask__sentence" id="ask-sentence"></p>
+
+      <div class="digest">
+        <p class="digest__h">为你划重点 · IN PLAIN WORDS</p>
+        <div id="digest"></div>
+      </div>
+      <div class="spacer"></div>
+      <p class="foot-honest">「问问市场」是市场<b style="color:var(--ol-2)">定价</b>出来的概率,不是预言。</p>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ── multi-stock data (React app feeds this from the API) ── */
+const CUR_EXP_DEFAULT = '7/18';
+const STOCKS = {
+  MU: {
+    tk:'MU', cn:'美光科技', price:123.40, chg:'+1.2%',
+    take:'赌涨墙压在 <b>$130</b>,保护盘堆在 $120/$110',
+    scale:[104,140],
+    expiries:{
+      '6/20':{rng:0.06, low:116, high:131, label:'6月20日', short:'6/20'},
+      '7/18':{rng:0.09, low:112, high:134, label:'7月18日', short:'7/18'},
+      '8/15':{rng:0.12, low:109, high:138, label:'8月15日', short:'8/15'},
+    },
+    strikes:[
+      {k:140,call:8000,put:1000},{k:135,call:14000,put:2000},
+      {k:130,call:31000,put:5000,wall:'up'},{k:125,call:12000,put:9000},
+      {k:120,call:6000,put:22000,wall:'prot'},{k:115,call:3000,put:14000},
+      {k:110,call:2000,put:19000,wall:'prot'},{k:105,call:1000,put:8000},
+    ],
+  },
+  NVDA: {
+    tk:'NVDA', cn:'英伟达', price:164.20, chg:'+0.8%',
+    take:'赌涨墙在 <b>$175</b>,分布明显偏多',
+    scale:[148,186],
+    expiries:{
+      '6/20':{rng:0.07, low:153, high:176, label:'6月20日', short:'6/20'},
+      '7/18':{rng:0.10, low:148, high:181, label:'7月18日', short:'7/18'},
+      '8/15':{rng:0.13, low:143, high:186, label:'8月15日', short:'8/15'},
+    },
+    strikes:[
+      {k:185,call:9000,put:1500},{k:180,call:16000,put:3000},
+      {k:175,call:34000,put:6000,wall:'up'},{k:170,call:21000,put:8000},
+      {k:165,call:11000,put:12000},{k:160,call:5000,put:17000,wall:'prot'},
+      {k:155,call:2500,put:11000},{k:150,call:1500,put:9000},
+    ],
+  },
+  AAPL: {
+    tk:'AAPL', cn:'苹果', price:214.10, chg:'−0.4%',
+    take:'两边均衡,<b>$210</b> 保护盘略重',
+    scale:[198,236],
+    expiries:{
+      '6/20':{rng:0.04, low:206, high:222, label:'6月20日', short:'6/20'},
+      '7/18':{rng:0.06, low:201, high:227, label:'7月18日', short:'7/18'},
+      '8/15':{rng:0.08, low:197, high:231, label:'8月15日', short:'8/15'},
+    },
+    strikes:[
+      {k:235,call:5000,put:2000},{k:230,call:9000,put:4000},
+      {k:225,call:16000,put:8000},{k:220,call:19000,put:12000,wall:'up'},
+      {k:215,call:13000,put:15000},{k:210,call:7000,put:24000,wall:'prot'},
+      {k:205,call:3000,put:14000},{k:200,call:1500,put:9000},
+    ],
+  },
+};
+const ORDER = ['MU','NVDA','AAPL'];
+let cur = 'MU';
+let curExp = CUR_EXP_DEFAULT;
+let pinned = null;
+
+const PLOT_H = 400, PAD = 16, APEX_X = 232, RIGHT_X = 505;
+function S(){ return STOCKS[cur]; }
+function E(){ return S().expiries[curExp]; }
+function scale(){ return S().scale; }
+function yFor(p){ const [mn,mx]=scale(); return PAD + (mx-p)/(mx-mn)*(PLOT_H-2*PAD-16); }
+function maxOI(){ return Math.max(...S().strikes.flatMap(s=>[s.call,s.put])); }
+function fmt(n){ return n.toLocaleString('en-US'); }
+function phi(z){ const t=1/(1+0.2316419*Math.abs(z)); const d=0.3989423*Math.exp(-z*z/2);
+  let p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0?1-p:p; }
+
+/* ── switcher rail ── */
+function renderRail(){
+  document.getElementById('rail').innerHTML = ORDER.map(sym => {
+    const s = STOCKS[sym];
+    return `<button class="sw-card ${sym===cur?'on':''}" data-sym="${sym}">
+      <div class="sw-top"><span class="sw-tk">${s.tk}</span><span class="sw-cn">${s.cn}</span>
+        <span class="sw-px">$${s.price.toFixed(2)}</span></div>
+      <div class="sw-chg">${s.chg} 今天</div>
+      <div class="sw-take">${s.take}</div>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('.sw-card').forEach(c => c.addEventListener('click', () => { cur=c.dataset.sym; pinned=null; renderAll(); }));
+}
+
+/* ── band ── */
+function renderBand(){
+  const e=E(), s=S();
+  const yHi=yFor(e.high), yLo=yFor(e.low), yNow=yFor(s.price);
+  const [mn,mx]=scale(), span=mx-mn;
+  const hpts=[0.86,0.90,0.87,0.94,0.91,0.97,0.99,1.0].map((f,i,a)=>{
+    const x=14+(APEX_X-14)*(i/(a.length-1));
+    const base=s.price-span*0.11;
+    const val=base+(s.price-base)*f;
+    return `${x.toFixed(0)},${yFor(val).toFixed(0)}`;
+  }).join(' ');
+  document.getElementById('band').innerHTML=`
+    <line class="band-vline" x1="${APEX_X}" y1="6" x2="${APEX_X}" y2="${PLOT_H-22}"/>
+    <line class="band-guide" x1="${APEX_X}" y1="${yHi}" x2="${RIGHT_X}" y2="${yHi}"/>
+    <line class="band-guide" x1="${APEX_X}" y1="${yLo}" x2="${RIGHT_X}" y2="${yLo}"/>
+    <polygon class="band-area" points="${APEX_X},${yNow} ${RIGHT_X},${yHi} ${RIGHT_X},${yLo}"/>
+    <line class="band-edge" x1="${APEX_X}" y1="${yNow}" x2="${RIGHT_X}" y2="${yHi}"/>
+    <line class="band-edge" x1="${APEX_X}" y1="${yNow}" x2="${RIGHT_X}" y2="${yLo}"/>
+    <line class="band-mid"  x1="${APEX_X}" y1="${yNow}" x2="${RIGHT_X}" y2="${(yHi+yLo)/2}"/>
+    <polyline class="band-hist" points="${hpts} ${APEX_X},${yNow}"/>
+    <circle class="band-dot" cx="${APEX_X}" cy="${yNow}" r="4"/>
+    <text class="band-lab" x="${RIGHT_X}" y="${yHi-7}" text-anchor="end">$${e.high} · 上界</text>
+    <text class="band-lab" x="${RIGHT_X}" y="${yLo+15}" text-anchor="end">$${e.low} · 下界</text>
+    <text class="band-lab" x="${APEX_X-8}" y="${yNow-9}" text-anchor="end">$${s.price.toFixed(2)}</text>
+    <text class="band-ax" x="${APEX_X}" y="${PLOT_H-4}" text-anchor="middle">今天</text>
+    <text class="band-ax" x="${RIGHT_X}" y="${PLOT_H-4}" text-anchor="end">${e.short} 到期</text>`;
+}
+
+/* ── ladder ── */
+function detailFor(st){
+  const lead = st.call>st.put ? '<span class="up">赌涨为主</span>' : '<span class="prot">买保护为主</span>';
+  let tail=''; if(st.wall==='up') tail=' · 全场赌涨押得最重'; else if(st.wall==='prot') tail=' · 全场保护盘押得最重';
+  const e=E(), inR = st.k<=e.high && st.k>=e.low;
+  return `<span class="mono">$${st.k}</span>:<span class="up">${fmt(st.call)} 份赌涨</span> · <span class="prot">${fmt(st.put)} 份买保护</span> — 这里以${lead}${tail}。<span style="color:var(--ol-4)">${inR?' 在预期范围内。':' 已在预期范围之外。'}</span>`;
+}
+function renderLadder(){
+  const e=E(), s=S(), mo=maxOI();
+  let html=`<div class="dl-axis"></div>
+    <div class="dl-guide" style="top:${yFor(e.high)}px"></div>
+    <div class="dl-guide" style="top:${yFor(e.low)}px"></div>
+    <div class="dl-bandtag" style="top:${yFor(e.high)}px">预期上界 $${e.high}</div>
+    <div class="dl-bandtag" style="top:${yFor(e.low)}px">预期下界 $${e.low}</div>`;
+  s.strikes.forEach((st,i)=>{
+    html+=`<div class="dl-row" data-i="${i}" ${st.wall?`data-wall="${st.wall}"`:''} style="top:${yFor(st.k)}px">
+      <div class="dl-track dl-track--l"><div class="dl-bar" style="width:${(st.put/mo*100).toFixed(1)}%"></div></div>
+      <div class="dl-price">$${st.k}</div>
+      <div class="dl-track dl-track--r"><div class="dl-bar" style="width:${(st.call/mo*100).toFixed(1)}%"></div></div>
+    </div>`;
+  });
+  html+=`<div class="dl-now" style="top:${yFor(s.price)}px"><div class="dl-now__line"></div><div class="dl-now__tag">现价 $${s.price.toFixed(2)}</div><div class="dl-now__line"></div></div>`;
+  const lad=document.getElementById('ladder'); lad.innerHTML=html;
+  const upWall=s.strikes.findIndex(x=>x.wall==='up');
+  if(pinned===null) pinned = upWall>=0?upWall:0;
+  function setSel(i){ document.querySelectorAll('.dl-row').forEach(r=>r.classList.toggle('sel',+r.dataset.i===i)); document.getElementById('lad-detail').innerHTML=detailFor(s.strikes[i]); }
+  document.querySelectorAll('.dl-row').forEach(row=>{
+    const i=+row.dataset.i;
+    row.addEventListener('mouseenter',()=>setSel(i));
+    row.addEventListener('click',()=>{ pinned=i; setSel(i); });
+  });
+  lad.addEventListener('mouseleave',()=>setSel(pinned));
+  setSel(pinned);
+}
+
+/* ── leads + digest ── */
+function walls(){ const s=S(); return { up:s.strikes.find(x=>x.wall==='up'), prot:s.strikes.filter(x=>x.wall==='prot') }; }
+function renderLeads(){
+  const e=E(), s=S(), w=walls();
+  document.getElementById('fh-tk').textContent=s.tk;
+  document.getElementById('fh-cn').textContent=s.cn;
+  document.getElementById('fh-lead').innerHTML=`现价 <b>$${s.price.toFixed(2)}</b> · ${s.chg} 今天`;
+  document.getElementById('lead-range').innerHTML=`到 <em>${e.label}</em>,${s.tk} 大概率落在 <span class="rng">$${e.low} – $${e.high}</span> 之间<span class="q">(±${Math.round(e.rng*100)}%)</span>`;
+  const protStr = w.prot.map(x=>'$'+x.k).join('/');
+  document.getElementById('lead-dist').innerHTML=`押得最多的:<span class="rng">$${w.up?w.up.k:'—'}</span> 挤满<em style="color:var(--ol-up)">赌涨</em>${w.prot.length?`,<span class="rng">${protStr}</span> 堆着<em style="color:var(--ol-prot)">保护盘</em>`:''}`;
+  const inUp = w.up && w.up.k<=e.high && w.up.k>=e.low;
+  document.getElementById('digest').innerHTML=`
+    <div class="digest__item"><span class="digest__dot"></span><p>市场认为到 <b>${e.short}</b>,大概率在 <b>$${e.low}–$${e.high}</b>（±${Math.round(e.rng*100)}%）。范围越宽,说明分歧越大。</p></div>
+    <div class="digest__item"><span class="digest__dot"></span><p>钱押得最重的是 <span class="up">$${w.up?w.up.k:'—'} 赌涨墙</span>,${inUp?'落在预期范围内 —— 多头目标不算激进':'已在预期范围之上 —— 属偏乐观下注'}。</p></div>
+    <div class="digest__item"><span class="digest__dot"></span><p>${w.prot.length?`<span class="prot">${protStr} 有保护盘</span>堆积,是持股者在给下行买保险。`:'下方保护盘不明显。'}对持有正股的你:${inUp?'顺风,但别追最重的墙。':'留一分谨慎。'}</p></div>`;
+}
+
+/* ── ask ── */
+const input=document.getElementById('target');
+function sigma(){ return S().price*E().rng; }
+function updateAsk(){
+  let v=parseFloat((input.value||'').replace(/[^0-9.]/g,''));
+  const pctEl=document.getElementById('pct'),moodEl=document.getElementById('mood'),sEl=document.getElementById('ask-sentence');
+  if(isNaN(v)){ pctEl.textContent='—'; moodEl.textContent=''; sEl.innerHTML='输入一个目标价试试。'; return; }
+  const s=S(), above=v>=s.price, z=(v-s.price)/sigma();
+  const prob=above?(1-phi(z)):phi(z), pc=Math.round(prob*100);
+  const mood=pc>=55?'挺有可能':pc>=25?'机会一般':'有点难';
+  pctEl.textContent=pc+'%'; moodEl.textContent=mood;
+  const dir=above?'上方':'下方';
+  sEl.innerHTML=`市场认为 ${E().short} 收在 <b>$${v}</b> ${dir}的概率约 <b>${pc}%</b> · ${mood}。`
+    +(above?`<br><span style="color:var(--ol-3)">你手里的 ${s.tk} 涨到这个价并守住,市场觉得机会${mood==='挺有可能'?'不错':mood==='机会一般'?'一般':'偏小'}。</span>`
+            :`<br><span style="color:var(--ol-3)">市场觉得跌到这个价的可能性${mood==='挺有可能'?'不低,值得留意':'不算大'}。</span>`);
+}
+input.addEventListener('input',updateAsk);
+document.querySelectorAll('.ask__step').forEach(b=>b.addEventListener('click',()=>{
+  let v=parseFloat((input.value||'').replace(/[^0-9.]/g,''))||S().price;
+  input.value=Math.round(v+parseInt(b.dataset.step,10)); updateAsk();
+}));
+
+/* ── switching ── */
+function renderAll(){
+  renderRail(); renderLeads(); renderBand(); renderLadder();
+  const near=Math.round(S().price/5)*5; input.value=near; updateAsk();
+}
+function move(d){ const i=ORDER.indexOf(cur); cur=ORDER[(i+d+ORDER.length)%ORDER.length]; pinned=null; renderAll(); }
+document.getElementById('prev').addEventListener('click',()=>move(-1));
+document.getElementById('next').addEventListener('click',()=>move(1));
+document.addEventListener('keydown',e=>{
+  if(e.target===input) return;
+  if(e.key==='ArrowLeft') move(-1); else if(e.key==='ArrowRight') move(1);
+});
+document.getElementById('expiry').addEventListener('change',e=>{ curExp=e.target.value; renderLeads(); renderBand(); renderLadder(); updateAsk(); });
+
+/* init */
+renderAll();
+input.value=130; updateAsk();
+</script>
+</body>
+</html>

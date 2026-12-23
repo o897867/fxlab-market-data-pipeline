@@ -1,0 +1,301 @@
+/* 运时大轮盘 —— 自成一套深色视觉,不继承工作台的浅色 token */
+
+.wheels {
+  --gold:      #f7c948;
+  --gold-hot:  #ffdf7e;
+  --gold-deep: #b8860b;
+  --ink:       #05060c;
+  --ink-2:     #0c0f1c;
+  --line:      rgba(247, 201, 72, 0.22);
+  --txt:       #eef1f8;
+  --txt-dim:   #8d94ab;
+
+  position: relative;
+  min-height: 100vh;
+  padding: 3rem 1.25rem 4rem;
+  background: radial-gradient(120% 80% at 50% -10%, #16203c 0%, var(--ink-2) 45%, var(--ink) 100%);
+  color: var(--txt);
+  font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 背景极光:两团缓慢游走的光晕,给静态页面一点呼吸感 */
+.wheels-aurora {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 22% 26%, rgba(99, 102, 241, 0.30), transparent 70%),
+    radial-gradient(34% 28% at 80% 34%, rgba(247, 201, 72, 0.18), transparent 70%),
+    radial-gradient(46% 34% at 50% 92%, rgba(236, 72, 153, 0.14), transparent 70%);
+  filter: blur(28px);
+  animation: drift 22s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(2.5%, -2%, 0) scale(1.08); }
+}
+
+/* ── 头部 ── */
+.wheels-head { position: relative; text-align: center; margin-bottom: 1.75rem; }
+.wheels-eyebrow {
+  font-size: 0.6875rem; letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--gold); opacity: 0.75; margin-bottom: 0.5rem;
+}
+.wheels-title {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: linear-gradient(100deg, var(--gold-hot), #fff8e1 30%, var(--gold) 55%, var(--gold-deep) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(247, 201, 72, 0.32));
+}
+.wheels-remain { margin-top: 0.7rem; font-variant-numeric: tabular-nums; }
+.wheels-remain-num {
+  font-size: 1.6rem; font-weight: 800; color: var(--gold);
+  text-shadow: 0 0 18px rgba(247, 201, 72, 0.55);
+}
+.wheels-remain-txt { color: var(--txt-dim); font-size: 0.875rem; margin-left: 0.35rem; }
+
+/* ── 舞台 ── */
+.wheels-stage {
+  position: relative; width: 100%; max-width: 460px;
+  display: flex; flex-direction: column; align-items: center;
+}
+.wheels-enter { animation: fadeUp 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.wheels-lead { color: var(--txt-dim); text-align: center; margin: 0 0 1.4rem; line-height: 1.7; font-size: 0.9375rem; }
+.wheels-hint { margin-top: 1rem; color: var(--txt-dim); font-size: 0.75rem; opacity: 0.8; text-align: center; }
+.wheels-who  { margin-top: 1rem; color: var(--txt-dim); font-size: 0.8125rem; }
+.wheels-who b { color: var(--gold); font-weight: 600; }
+.wheels-error {
+  margin-top: 0.9rem; padding: 0.5rem 0.9rem; border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5; font-size: 0.8125rem;
+}
+
+/* ── 名字输入 ── */
+.wheels-input-wrap { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; max-width: 320px; }
+.wheels-input {
+  width: 100%; padding: 0.95rem 1.1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line); border-radius: 12px;
+  color: var(--txt); font-size: 1.0625rem; text-align: center;
+  outline: none; transition: border-color 160ms, box-shadow 160ms, background 160ms;
+}
+.wheels-input::placeholder { color: #5b6178; }
+.wheels-input:focus {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 4px rgba(247, 201, 72, 0.13);
+}
+.wheels-cta, .wheels-draw {
+  padding: 0.95rem 1.4rem; border: none; border-radius: 12px;
+  font-size: 1rem; font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
+  color: #1a1400;
+  background: linear-gradient(135deg, var(--gold-hot), var(--gold) 45%, var(--gold-deep) 130%);
+  box-shadow: 0 8px 26px rgba(247, 201, 72, 0.28);
+  transition: transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 140ms, filter 140ms;
+}
+.wheels-cta:hover:not(:disabled), .wheels-draw:hover:not(:disabled) {
+  transform: translateY(-2px); box-shadow: 0 12px 34px rgba(247, 201, 72, 0.42);
+}
+.wheels-cta:active:not(:disabled), .wheels-draw:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+.wheels-cta:disabled, .wheels-draw:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+/* ── 轮盘 ── */
+.wheel-zone {
+  position: relative; width: 340px; height: 340px;
+  display: grid; place-items: center; margin-bottom: 1.6rem;
+}
+/* 顶部指针:轮盘停下时,它指着的就是你抽到的那张 */
+.wheel-pointer {
+  position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0; z-index: 6;
+  border-left: 11px solid transparent; border-right: 11px solid transparent;
+  border-top: 20px solid var(--gold);
+  filter: drop-shadow(0 3px 10px rgba(247, 201, 72, 0.75));
+}
+.wheel {
+  position: relative; width: 316px; height: 316px; border-radius: 50%;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(247, 201, 72, 0.07), transparent 62%),
+    conic-gradient(from 0deg, rgba(255,255,255,0.045) 0 18deg, transparent 18deg 36deg);
+  box-shadow: inset 0 0 60px rgba(247, 201, 72, 0.09), 0 0 70px rgba(99, 102, 241, 0.18);
+}
+.wheel.idling { animation: idle 26s linear infinite; }
+@keyframes idle { to { transform: rotate(360deg); } }
+/* 转:五圈半慢慢咬住,尾段极慢 —— 悬念全在最后 0.8 秒 */
+.wheel.spinning { transition: transform 3400ms cubic-bezier(0.16, 0.86, 0.18, 1); }
+
+.wheel-card {
+  position: absolute; top: 50%; left: 50%; width: 54px; height: 76px;
+  margin: -38px 0 0 -27px;
+  transform-origin: 50% 50%;
+}
+.wheel-card-inner {
+  width: 100%; height: 100%; border-radius: 9px;
+  display: grid; place-items: center;
+  background: linear-gradient(160deg, #1d2340, #11162b);
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.07);
+}
+.wheel-card-back { color: var(--gold); font-size: 1.25rem; opacity: 0.85; }
+.wheel-card.gone .wheel-card-inner {
+  opacity: 0.2; filter: grayscale(1);
+  border-style: dashed;
+}
+.wheel-hub {
+  position: absolute; top: 50%; left: 50%; width: 74px; height: 74px;
+  margin: -37px 0 0 -37px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(247,201,72,0.28), rgba(10,12,22,0.9) 70%);
+  border: 1px solid var(--line);
+  box-shadow: 0 0 30px rgba(247, 201, 72, 0.3);
+}
+.wheels-draw.is-spinning { animation: pulse 1.05s ease-in-out infinite; }
+@keyframes pulse { 50% { filter: brightness(1.18); box-shadow: 0 10px 40px rgba(247,201,72,0.5); } }
+
+/* ── 翻牌 ── */
+.reveal-zone {
+  position: relative; width: 300px; height: 380px;
+  display: grid; place-items: center; perspective: 1400px;
+}
+.bigcard {
+  position: relative; width: 196px; height: 276px;
+  transform-style: preserve-3d;
+  transition: transform 900ms cubic-bezier(0.3, 1.1, 0.35, 1);
+  animation: cardIn 620ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.55) translateY(38px) rotateY(0deg); }
+  to   { opacity: 1; transform: scale(1) translateY(0) rotateY(0deg); }
+}
+.bigcard.flipped { transform: rotateY(180deg); }
+.bigcard-face {
+  position: absolute; inset: 0; border-radius: 18px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+}
+.bigcard-back {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(247,201,72,0.16), transparent 65%),
+    linear-gradient(160deg, #1d2340, #0d1223);
+  box-shadow: 0 22px 60px rgba(0,0,0,0.6);
+}
+.bigcard-back span { font-size: 3rem; color: var(--gold); opacity: 0.8; }
+.bigcard-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(165deg, #232a4d, #12172c);
+  box-shadow: 0 22px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+  flex-direction: column;
+}
+.bigcard-num {
+  font-size: 6.5rem; font-weight: 800; line-height: 1;
+  background: linear-gradient(180deg, #fff, #cfd6ea);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.bigcard-sub {
+  margin-top: 0.5rem; font-size: 0.75rem; letter-spacing: 0.32em;
+  color: var(--txt-dim);
+}
+/* 中奖牌:整张烧成金色并持续呼吸 */
+.bigcard.win .bigcard-front {
+  background: linear-gradient(165deg, #3a2f08, #1a1403);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 46px rgba(247,201,72,0.6), 0 22px 70px rgba(0,0,0,0.6);
+  animation: winPulse 1.9s ease-in-out infinite;
+}
+.bigcard.win .bigcard-num {
+  background: linear-gradient(180deg, var(--gold-hot), var(--gold) 60%, var(--gold-deep));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(247,201,72,0.85));
+}
+.bigcard.win .bigcard-sub { color: var(--gold); }
+@keyframes winPulse {
+  50% { box-shadow: 0 0 0 1px var(--gold-hot), 0 0 72px rgba(247,201,72,0.9), 0 22px 70px rgba(0,0,0,0.6); }
+}
+
+/* ── 中奖粒子 ── */
+.burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 3; }
+.particle {
+  position: absolute; width: var(--size); height: var(--size); border-radius: 50%;
+  background: hsl(var(--hue) 96% 62%);
+  box-shadow: 0 0 12px hsl(var(--hue) 96% 62%);
+  animation: shoot 1.5s cubic-bezier(0.15, 0.75, 0.25, 1) var(--delay) both;
+}
+@keyframes shoot {
+  0%   { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.4); }
+  14%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1); }
+}
+
+/* ── 结果文案 ── */
+.result-copy { margin-top: 1.6rem; text-align: center; animation: fadeUp 0.55s cubic-bezier(0.2,0.7,0.2,1) both; }
+.win-glow {
+  font-size: clamp(1.05rem, 4.4vw, 1.45rem); font-weight: 800; letter-spacing: 0.03em;
+  background: linear-gradient(100deg, var(--gold-deep), var(--gold-hot) 25%, #fffbe8 45%, var(--gold-hot) 65%, var(--gold-deep));
+  background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(247,201,72,0.6));
+  animation: shimmer 2.6s linear infinite;
+}
+@keyframes shimmer { to { background-position: 260% 0; } }
+.win-sub { margin-top: 0.6rem; color: var(--gold); font-size: 0.875rem; opacity: 0.9; }
+.lose-main { font-size: 1.125rem; }
+.lose-main b { color: var(--gold); font-size: 1.35rem; }
+.lose-sub { margin-top: 0.5rem; color: var(--txt-dim); font-size: 0.8125rem; }
+
+/* 中奖时整页压一层金光 */
+.wheels.is-win .wheels-aurora {
+  background:
+    radial-gradient(46% 36% at 50% 34%, rgba(247, 201, 72, 0.34), transparent 70%),
+    radial-gradient(40% 30% at 18% 70%, rgba(255, 200, 80, 0.18), transparent 70%);
+}
+
+/* ── 战况 ── */
+.roster { position: relative; margin-top: 2.4rem; width: 100%; max-width: 460px; }
+.roster-title {
+  font-size: 0.6875rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--txt-dim); text-align: center; margin-bottom: 0.85rem;
+}
+.roster-list { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.roster-item {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.4rem 0.7rem; border-radius: 999px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+  font-size: 0.8125rem;
+}
+.roster-item.win { border-color: var(--gold); background: rgba(247,201,72,0.13); }
+.roster-card {
+  min-width: 1.35rem; height: 1.35rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.6875rem; font-weight: 700;
+  background: rgba(255,255,255,0.1); color: var(--txt);
+}
+.roster-item.win .roster-card { background: var(--gold); color: #1a1400; }
+.roster-name { color: var(--txt-dim); }
+.roster-item.win .roster-name { color: var(--gold-hot); }
+.roster-tag { font-size: 0.625rem; color: var(--gold); letter-spacing: 0.1em; }
+
+/* ── 窄屏 ── */
+@media (max-width: 420px) {
+  .wheel-zone { width: 300px; height: 300px; }
+  .wheel { width: 278px; height: 278px; }
+  .wheel-card { width: 46px; height: 66px; margin: -33px 0 0 -23px; }
+  .bigcard { width: 168px; height: 238px; }
+  .bigcard-num { font-size: 5.4rem; }
+}
+
+/* 尊重系统的减少动画偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .wheels-aurora, .wheel.idling, .bigcard.win .bigcard-front, .win-glow, .wheels-draw.is-spinning { animation: none; }
+  .wheel.spinning { transition-duration: 900ms; }
+  .particle { animation-duration: 0.6s; }
+}

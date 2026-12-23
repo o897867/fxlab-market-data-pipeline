@@ -1,0 +1,362 @@
+<!doctype html>
+<!-- @dsCard group="UI Kit — Mobile" name="Analytics · Mobile" subtitle="iPhone — asset header, chips, 1M chart, stats, sector heat, IV/HV, snapshot" viewport="900x1000" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>临象财经 · Analytics (Mobile)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/brain.png">
+<link rel="stylesheet" href="../../colors_and_type.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: #e9eaee; color: var(--text); min-height: 100vh; }
+  button, a { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; text-decoration: none; }
+
+  .stage { min-height: 100vh; padding: 40px 24px 80px; }
+  .stage__head { max-width: 900px; margin: 0 auto 32px; }
+  .stage__title { font-family: var(--font-serif); font-size: 24px; font-weight: 400; letter-spacing: -0.01em; margin: 0; }
+  .stage__sub { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--text-tertiary); text-transform: uppercase; margin: 2px 0 0; }
+
+  .deck { max-width: 900px; margin: 0 auto; display: flex; justify-content: center; }
+
+  .phone { width: 390px; height: 820px; background: #0a0a0a; border-radius: 54px; padding: 12px; box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 30px 70px -20px rgba(20,22,30,0.35); position: relative; }
+  .phone__screen { width: 100%; height: 100%; background: var(--bg-paper); border-radius: 44px; overflow: hidden; position: relative; }
+  .phone__notch { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 112px; height: 32px; background: #0a0a0a; border-radius: 999px; z-index: 30; }
+  .phone__status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 20px 30px 0; z-index: 25; font-family: -apple-system, 'SF Pro', system-ui; font-weight: 600; font-size: 15px; }
+  .phone__status-right { display: flex; align-items: center; gap: 5px; }
+  .phone__home { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; background: var(--text); opacity: 0.9; border-radius: 999px; z-index: 35; }
+  .sc { position: absolute; inset: 0; padding: 54px 0 34px; overflow-y: auto; scrollbar-width: none; background: var(--bg-paper); }
+  .sc::-webkit-scrollbar { display: none; }
+
+  /* App bar */
+  .app-bar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: rgba(255,255,255,0.92); backdrop-filter: saturate(140%) blur(10px); border-bottom: 1px solid var(--border); z-index: 10; }
+  .brand { font-family: var(--font-serif); font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+  .brand .lt { font-weight: 300; color: var(--text-muted); margin-left: 4px; font-size: 13px; }
+  .icon-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--text); }
+
+  /* Masthead */
+  .mast { padding: 18px 18px 0; }
+  .mast__eyebrow { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--text-tertiary); text-transform: uppercase; margin: 0 0 8px; }
+  .mast__title { font-family: var(--font-serif); font-size: 22px; font-weight: 400; letter-spacing: -0.015em; line-height: 1.25; margin: 0 0 12px; }
+  .mast__title em { font-style: italic; color: var(--text-muted); }
+  .mast__bar { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .mast__stamp { font-family: var(--font-mono); font-size: 10px; color: var(--text); letter-spacing: 0.03em; }
+  .dot-sep { width: 2px; height: 2px; border-radius: 999px; background: var(--text-quiet); display:inline-block;}
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 9.5px; color: #991b1b; letter-spacing: 0.12em; text-transform: uppercase; }
+  .live__dot { width: 5px; height: 5px; border-radius: 999px; background: #ef4444; animation: blink 2.5s infinite; }
+
+  /* Asset header */
+  .asset { padding: 20px 18px 8px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .asset__ticker { font-family: var(--font-serif); font-size: 32px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+  .asset__name { font-family: var(--font-sans); font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+  .asset__ex { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em; color: var(--text-tertiary); text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--border); border-radius: 3px; margin-left: 4px; }
+  .quote__price { font-family: var(--font-mono); font-size: 22px; font-weight: 500; letter-spacing: -0.01em; line-height: 1; }
+  .quote__delta { font-family: var(--font-mono); font-size: 10.5px; margin-top: 4px; text-align: right; }
+  .up { color: #166534; } .down { color: #991b1b; }
+
+  /* Ticker scroll chips */
+  .chips { display: flex; gap: 6px; padding: 8px 18px 4px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-muted); white-space: nowrap; }
+  .chip.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .chip svg { vertical-align: middle; margin-left: 4px; opacity: 0.7; }
+
+  /* Window tabs */
+  .wtabs { display: flex; gap: 2px; margin: 10px 18px 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 2px; }
+  .wtab { flex: 1; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; padding: 5px 0; border-radius: 3px; color: var(--text-muted); text-align: center; }
+  .wtab.active { background: var(--text); color: #fff; }
+
+  /* Chart */
+  .chart-wrap { margin: 14px 18px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 14px 0 8px; }
+  .chart-svg { width: 100%; height: 150px; display: block; }
+  .grid-line { stroke: var(--border-soft); stroke-width: 1; }
+  .chart-axis-y, .chart-axis-x { font-family: var(--font-mono); font-size: 8.5px; fill: var(--text-tertiary); letter-spacing: 0.05em; }
+  .price-area { fill: url(#area-grad-m); }
+  .price-line { fill: none; stroke: var(--text); stroke-width: 1.5; }
+  .chart-legend { display: flex; gap: 12px; padding: 8px 0 0; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary); }
+  .leg { display: inline-flex; align-items: center; gap: 5px; }
+  .leg__sq { width: 8px; height: 2px; background: var(--text); }
+  .leg__sq--ma { background: #b45309; }
+
+  /* Stats 2x3 */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 18px 0; border: 1px solid var(--border); border-radius: 8px; }
+  .stat { padding: 10px 8px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .stat:nth-child(3n) { border-right: none; }
+  .stat:nth-child(n+4) { border-bottom: none; }
+  .stat__l { font-family: var(--font-mono); font-size: 8.5px; color: var(--text-tertiary); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+  .stat__v { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+  .stat__sub { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Section head */
+  .m-sec { display: flex; align-items: center; gap: 10px; padding: 20px 18px 10px; }
+  .m-sec__l { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); white-space: nowrap; }
+  .m-sec__rule { flex: 1; height: 1px; background: var(--border); }
+  .m-sec__more { font-family: var(--font-sans); font-size: 10px; color: var(--text-muted); }
+
+  /* Heatmap */
+  .heat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 18px; border: 1px solid var(--border); }
+  .hc { padding: 10px 8px; min-height: 60px; display: flex; flex-direction: column; justify-content: space-between; }
+  .hc--xl { grid-column: span 2; grid-row: span 2; min-height: 122px; }
+  .hc--lg { grid-column: span 2; }
+  .hc__s { font-family: var(--font-serif); font-size: 13px; font-weight: 500; letter-spacing: -0.005em; }
+  .hc--xl .hc__s { font-size: 17px; }
+  .hc__n { font-family: var(--font-sans); font-size: 9.5px; opacity: 0.7; margin-top: 2px; }
+  .hc__d { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.03em; }
+  .hc--xl .hc__d { font-size: 13px; }
+  .hg-4 { background: #22c55e; color: #fff; }
+  .hg-3 { background: #86efac; color: #14532d; }
+  .hg-2 { background: #bbf7d0; color: #14532d; }
+  .hg-1 { background: #dcfce7; color: #166534; }
+  .hg-0 { background: #f3f4f6; color: #374151; }
+  .hr-1 { background: #fee2e2; color: #991b1b; }
+  .hr-2 { background: #fca5a5; color: #7f1d1d; }
+  .hr-3 { background: #ef4444; color: #fff; }
+
+  /* Table (dense) */
+  .tbl-wrap { margin: 10px 18px 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+  .tbl { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 10.5px; }
+  .tbl th { font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 400; text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--border); background: var(--panel-2); }
+  .tbl th:first-child, .tbl td:first-child { text-align: left; }
+  .tbl td { padding: 8px 8px; border-bottom: 0.5px solid var(--border-soft); white-space: nowrap; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl .sym { font-family: var(--font-serif); font-size: 12px; font-weight: 500; }
+
+  /* Volatility */
+  .vola { margin: 10px 18px 0; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .vola__t { font-family: var(--font-serif); font-size: 14px; font-weight: 500; margin: 0; }
+  .vola__s { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); margin: 4px 0 10px; line-height: 1.5; }
+  .vola-svg { width: 100%; height: 90px; }
+  .vola-iv { fill: none; stroke: #b45309; stroke-width: 1.5; stroke-dasharray: 3 2; }
+  .vola-hv { fill: none; stroke: var(--text); stroke-width: 1.5; }
+
+  /* Commentary */
+  .comment { margin: 10px 18px 0; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .comment__by { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+  .comment__b { font-family: var(--font-serif); font-size: 13px; line-height: 1.65; font-style: italic; margin: 0 0 10px; }
+  .comment__b::before { content: '“'; font-size: 28px; color: var(--text-muted); vertical-align: -10px; margin-right: 3px; }
+  .comment__sig { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; color: var(--text-tertiary); }
+
+  /* Bottom tab bar */
+  .tab-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 82px; padding: 8px 8px 30px; background: rgba(255,255,255,0.96); backdrop-filter: saturate(140%) blur(12px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; z-index: 20; }
+  .tab-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-quiet); }
+  .tab-item svg { width: 18px; height: 18px; }
+  .tab-item__l { font-family: var(--font-sans); font-size: 9.5px; }
+  .tab-item.active { color: var(--text); }
+  .sc.has-tabbar { padding-bottom: 100px; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage__head">
+    <h1 class="stage__title">临象财经 · Analytics (Mobile)</h1>
+    <p class="stage__sub">Editorial + terminal · 390 × 820 · bottom nav</p>
+  </div>
+
+  <div class="deck">
+    <div class="phone">
+      <div class="phone__screen">
+
+        <div class="phone__status">
+          <span>9:41</span>
+          <div class="phone__status-right">
+            <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="2.8" height="4" rx=".6" fill="currentColor"/><rect x="4.4" y="5" width="2.8" height="6" rx=".6" fill="currentColor"/><rect x="8.8" y="3" width="2.8" height="8" rx=".6" fill="currentColor"/><rect x="13.2" y="0" width="2.8" height="11" rx=".6" fill="currentColor"/></svg>
+            <svg width="24" height="11" viewBox="0 0 24 11"><rect x="0.5" y="0.5" width="20" height="10" rx="3" stroke="currentColor" stroke-opacity=".35" fill="none"/><rect x="2" y="2" width="17" height="7" rx="1.6" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="phone__notch"></div>
+
+        <div class="sc has-tabbar" data-screen-label="Analytics · Mobile">
+
+          <div class="app-bar">
+            <div class="brand">临象<span class="lt">财经</span></div>
+            <button class="icon-btn" aria-label="Search">
+              <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+
+          <section class="mast">
+            <p class="mast__eyebrow">数据分析 · Analytics</p>
+            <h1 class="mast__title">数据说的话，<em>比人说的干净</em></h1>
+            <div class="mast__bar">
+              <span class="mast__stamp">2026·04·23</span>
+              <span class="dot-sep"></span>
+              <span class="mast__stamp" id="clk">14:32:07</span>
+              <span class="live"><span class="live__dot"></span>Live</span>
+            </div>
+          </section>
+
+          <div class="asset">
+            <div>
+              <div class="asset__ticker">NVDA</div>
+              <div class="asset__name">英伟达 · NVIDIA<span class="asset__ex">NASDAQ</span></div>
+            </div>
+            <div>
+              <div class="quote__price">142.08</div>
+              <div class="quote__delta up">▲ +3.42 &nbsp; +2.47%</div>
+            </div>
+          </div>
+
+          <div class="chips">
+            <button class="chip active">NVDA
+              <svg width="30" height="10" viewBox="0 0 30 10"><polyline points="0,8 5,7 10,8 15,5 20,4 25,2 30,1" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button class="chip">AAPL
+              <svg width="30" height="10" viewBox="0 0 30 10"><polyline points="0,3 5,4 10,3 15,5 20,6 25,7 30,7" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button class="chip">TSLA
+              <svg width="30" height="10" viewBox="0 0 30 10"><polyline points="0,3 5,6 10,4 15,7 20,5 25,8 30,9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button class="chip">BTC
+              <svg width="30" height="10" viewBox="0 0 30 10"><polyline points="0,9 5,7 10,8 15,4 20,5 25,2 30,1" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button class="chip">SPX
+              <svg width="30" height="10" viewBox="0 0 30 10"><polyline points="0,6 5,5 10,6 15,4 20,5 25,4 30,3" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button class="chip">GLD
+              <svg width="30" height="10" viewBox="0 0 30 10"><polyline points="0,8 5,7 10,8 15,5 20,4 25,3 30,2" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+          </div>
+
+          <div class="wtabs">
+            <button class="wtab">1D</button>
+            <button class="wtab">5D</button>
+            <button class="wtab active">1M</button>
+            <button class="wtab">3M</button>
+            <button class="wtab">YTD</button>
+            <button class="wtab">1Y</button>
+          </div>
+
+          <div class="chart-wrap">
+            <svg class="chart-svg" viewBox="0 0 360 150" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="area-grad-m" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%"  stop-color="#1a1a1a" stop-opacity="0.10"/>
+                  <stop offset="100%" stop-color="#1a1a1a" stop-opacity="0.00"/>
+                </linearGradient>
+              </defs>
+              <line class="grid-line" x1="28" y1="15"  x2="352" y2="15"/>
+              <line class="grid-line" x1="28" y1="55"  x2="352" y2="55"/>
+              <line class="grid-line" x1="28" y1="95"  x2="352" y2="95"/>
+              <line class="grid-line" x1="28" y1="130" x2="352" y2="130"/>
+              <g class="chart-axis-y">
+                <text x="24" y="17" text-anchor="end">150</text>
+                <text x="24" y="57" text-anchor="end">135</text>
+                <text x="24" y="97" text-anchor="end">120</text>
+                <text x="24" y="132" text-anchor="end">110</text>
+              </g>
+              <path class="price-area" d="M 28,110 L 60,115 L 90,100 L 120,108 L 150,88 L 180,95 L 210,72 L 240,80 L 270,55 L 300,62 L 330,40 L 352,48 L 352,140 L 28,140 Z"/>
+              <path class="price-line" d="M 28,110 L 60,115 L 90,100 L 120,108 L 150,88 L 180,95 L 210,72 L 240,80 L 270,55 L 300,62 L 330,40 L 352,48"/>
+              <path d="M 28,115 C 90,110 180,90 270,70 S 330,50 352,50" fill="none" stroke="#b45309" stroke-width="1" stroke-dasharray="2 2" opacity="0.85"/>
+              <circle cx="352" cy="48" r="3" fill="#166534"/>
+              <g class="chart-axis-x">
+                <text x="28" y="147">03·22</text>
+                <text x="180" y="147" text-anchor="middle">04·05</text>
+                <text x="352" y="147" text-anchor="end">TODAY</text>
+              </g>
+            </svg>
+            <div class="chart-legend">
+              <span class="leg"><span class="leg__sq"></span>Close</span>
+              <span class="leg"><span class="leg__sq leg__sq--ma"></span>MA 20</span>
+              <span style="margin-left:auto;">Polygon.io</span>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><div class="stat__l">OPEN</div><div class="stat__v">138.92</div><div class="stat__sub">＋0.41</div></div>
+            <div class="stat"><div class="stat__l">HIGH</div><div class="stat__v up">143.74</div><div class="stat__sub">14:02</div></div>
+            <div class="stat"><div class="stat__l">LOW</div><div class="stat__v down">138.10</div><div class="stat__sub">09:48</div></div>
+            <div class="stat"><div class="stat__l">VOL</div><div class="stat__v">248M</div><div class="stat__sub">avg 198M</div></div>
+            <div class="stat"><div class="stat__l">CAP</div><div class="stat__v">3.49T</div><div class="stat__sub">USD</div></div>
+            <div class="stat"><div class="stat__l">52W</div><div class="stat__v">94–147</div><div class="stat__sub">pos 87%</div></div>
+          </div>
+
+          <div class="m-sec"><span class="m-sec__l">板块热图 · SECTORS</span><span class="m-sec__rule"></span><span class="m-sec__more">今日</span></div>
+          <div class="heat">
+            <div class="hc hc--xl hg-4"><div><div class="hc__s">XLK</div><div class="hc__n">Technology</div></div><div class="hc__d">+1.82%</div></div>
+            <div class="hc hg-3"><div><div class="hc__s">XLC</div><div class="hc__n">Comms</div></div><div class="hc__d">+1.14%</div></div>
+            <div class="hc hg-2"><div><div class="hc__s">XLY</div><div class="hc__n">Discret.</div></div><div class="hc__d">+0.58%</div></div>
+            <div class="hc hg-1"><div><div class="hc__s">XLF</div><div class="hc__n">Financials</div></div><div class="hc__d">+0.22%</div></div>
+            <div class="hc hg-0"><div><div class="hc__s">XLI</div><div class="hc__n">Industrials</div></div><div class="hc__d">+0.04%</div></div>
+            <div class="hc hr-1"><div><div class="hc__s">XLV</div><div class="hc__n">Health</div></div><div class="hc__d">−0.31%</div></div>
+            <div class="hc hr-2 hc--lg"><div><div class="hc__s">XLE · XLU</div><div class="hc__n">Energy · Util.</div></div><div class="hc__d">−1.12% · −1.40%</div></div>
+            <div class="hc hr-3"><div><div class="hc__s">XLRE</div><div class="hc__n">Real Est.</div></div><div class="hc__d">−2.08%</div></div>
+          </div>
+
+          <div class="m-sec"><span class="m-sec__l">波动率 · VOLATILITY</span><span class="m-sec__rule"></span></div>
+          <div class="vola">
+            <h3 class="vola__t">IV vs HV</h3>
+            <p class="vola__s">隐含波动率（虚线）已明显高于历史波动率，市场对财报定价偏紧。</p>
+            <svg class="vola-svg" viewBox="0 0 340 90" preserveAspectRatio="none">
+              <line class="grid-line" x1="0" y1="20" x2="340" y2="20"/>
+              <line class="grid-line" x1="0" y1="50" x2="340" y2="50"/>
+              <line class="grid-line" x1="0" y1="80" x2="340" y2="80"/>
+              <path class="vola-hv" d="M 0,60 C 50,58 100,48 150,55 S 240,62 340,35"/>
+              <path class="vola-iv" d="M 0,66 C 50,66 100,55 150,58 S 240,65 340,12"/>
+            </svg>
+            <div class="chart-legend">
+              <span class="leg"><span class="leg__sq"></span>HV 38.1%</span>
+              <span class="leg"><span class="leg__sq leg__sq--ma"></span>IV 72.4%</span>
+            </div>
+          </div>
+
+          <div class="m-sec"><span class="m-sec__l">全市场速览 · SNAPSHOT</span><span class="m-sec__rule"></span></div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>Ticker</th><th>Last</th><th>Chg%</th><th>Vol</th></tr></thead>
+              <tbody id="tb"></tbody>
+            </table>
+          </div>
+
+          <div class="m-sec"><span class="m-sec__l">今日解读 · EDITOR'S NOTE</span><span class="m-sec__rule"></span></div>
+          <div class="comment">
+            <div class="comment__by">By Editorial Desk · 14:28 EDT</div>
+            <p class="comment__b">科技股吃下了今天的所有阳线。看似雨过天晴，但 IV 已经开始涨了——说明市场对下周的不确定性并不如价格图看上去那么从容。”</p>
+            <div class="comment__sig"><span>FILED 04·23</span><span>— 沈 · 市场观察</span></div>
+          </div>
+
+          <div style="height:24px;"></div>
+
+          <!-- Bottom tab bar -->
+          <div class="tab-bar">
+            <button class="tab-item"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tab-item__l">首页</span></button>
+            <button class="tab-item"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9h10M7 12h10M7 15h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-item__l">新闻</span></button>
+            <button class="tab-item active"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 4 4 4-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-item__l">分析</span></button>
+            <button class="tab-item"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-item__l">周报</span></button>
+            <button class="tab-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="1.5"/></svg><span class="tab-item__l">每日卦</span></button>
+          </div>
+        </div>
+        <div class="phone__home"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function pad(n){return String(n).padStart(2,'0');}
+  function tick(){ const d=new Date(); const el=document.getElementById('clk'); if(el) el.textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+  tick(); setInterval(tick, 1000);
+
+  const rows = [
+    { s:'NVDA', last:'142.08', pct:+2.47, vol:'248M', up:true },
+    { s:'AAPL', last:'217.84', pct:-0.42, vol:'54M',  up:false },
+    { s:'TSLA', last:'189.12', pct:+2.65, vol:'108M', up:true },
+    { s:'BTC',  last:'110,842',pct:+1.77, vol:'$48B', up:true },
+    { s:'META', last:'598.40', pct:+1.57, vol:'22M',  up:true },
+    { s:'AMZN', last:'185.90', pct:-0.24, vol:'27M',  up:false },
+    { s:'SPX',  last:'5,821',  pct:+0.57, vol:'2.1B', up:true },
+    { s:'GLD',  last:'248.41', pct:+0.41, vol:'7.9M', up:true },
+  ];
+  document.getElementById('tb').innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="sym">${r.s}</span></td>
+      <td style="text-align:right;">${r.last}</td>
+      <td style="text-align:right;" class="${r.up?'up':'down'}">${r.up?'+':''}${r.pct.toFixed(2)}%</td>
+      <td style="text-align:right;">${r.vol}</td>
+    </tr>`).join('');
+</script>
+
+</body>
+</html>

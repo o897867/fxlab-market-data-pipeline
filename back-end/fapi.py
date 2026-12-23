@@ -260,6 +260,10 @@ app.include_router(telegram_router, tags=["Telegram"])
 from weekly.router import router as weekly_router
 app.include_router(weekly_router)
 
+# ============= 运时大轮盘 =============
+from routers.wheels_router import router as wheels_router
+app.include_router(wheels_router)
+
 # ============= Legacy功能路由 (可选) =============
 
 if ENABLE_LEGACY_FEATURES:

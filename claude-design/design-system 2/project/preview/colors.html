@@ -1,0 +1,134 @@
+<!doctype html>
+<!-- @dsCard group="Colors" name="Colors" subtitle="Surfaces, text, borders, sentiment, luck spectrum" viewport="1120x1400" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colors — Surfaces & Text</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 40px; background: var(--bg); font-family: var(--font-sans); color: var(--text); }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  h1 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .sub { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 40px; }
+  .group { margin-bottom: 48px; }
+  .group-label {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--text-tertiary);
+  }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .swatch { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg-paper); }
+  .chip { height: 112px; border-bottom: 1px solid var(--border-soft); position: relative; }
+  .chip.outlined { box-shadow: inset 0 0 0 1px var(--border); }
+  .chip-text { display: flex; align-items: center; justify-content: center; height: 112px; font-family: var(--font-serif); font-size: 22px; font-weight: 400; }
+  .meta { padding: 12px 14px; }
+  .name { font-family: var(--font-sans); font-size: 13px; color: var(--text); margin: 0 0 2px; }
+  .var { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; color: var(--text-tertiary); margin: 0 0 2px; }
+  .hex { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin: 0; }
+
+  /* Sentiment row: show bg + border + text together */
+  .sent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .sent { border-radius: 8px; padding: 20px 18px; border: 1px solid; }
+  .sent .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; border: 1px solid; margin-bottom: 10px;
+  }
+  .sent .label { font-family: var(--font-serif); font-size: 16px; font-weight: 500; margin: 0 0 4px; }
+  .sent .desc { font-family: var(--font-sans); font-size: 12px; line-height: 1.5; margin: 0; }
+
+  /* Luck spectrum */
+  .luck { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .luck > div { padding: 22px 14px 16px; text-align: center; }
+  .luck-gua { font-family: var(--font-gua); font-size: 22px; font-weight: 400; color: white; line-height: 1; margin-bottom: 10px; }
+  .luck-name { font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,0.85); letter-spacing: 0.1em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Colors</h1>
+  <p class="sub">Paper, hairlines, restrained accent</p>
+
+  <!-- Surfaces -->
+  <div class="group">
+    <div class="group-label">Surfaces · light</div>
+    <div class="grid">
+      <div class="swatch"><div class="chip" style="background:#f4f5f8"></div><div class="meta"><p class="name">App background</p><p class="var">--bg</p><p class="hex">#f4f5f8</p></div></div>
+      <div class="swatch"><div class="chip outlined" style="background:#ffffff"></div><div class="meta"><p class="name">Paper</p><p class="var">--bg-paper / --panel</p><p class="hex">#ffffff</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#f8fafc"></div><div class="meta"><p class="name">Secondary fill</p><p class="var">--bg-secondary / --panel-2</p><p class="hex">#f8fafc</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#f8f9fb"></div><div class="meta"><p class="name">Hover surface</p><p class="var">(--panel-2 alias)</p><p class="hex">#f8f9fb</p></div></div>
+    </div>
+  </div>
+
+  <!-- Surfaces dark -->
+  <div class="group">
+    <div class="group-label">Surfaces · dark</div>
+    <div class="grid">
+      <div class="swatch"><div class="chip" style="background:#0f0f0f"></div><div class="meta"><p class="name">App background</p><p class="var">--bg (dark)</p><p class="hex">#0f0f0f</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#1a1a1a"></div><div class="meta"><p class="name">Paper</p><p class="var">--bg-paper (dark)</p><p class="hex">#1a1a1a</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#0f172a"></div><div class="meta"><p class="name">Panel</p><p class="var">--panel (dark)</p><p class="hex">#0f172a</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#111827"></div><div class="meta"><p class="name">Panel 2</p><p class="var">--panel-2 (dark)</p><p class="hex">#111827</p></div></div>
+    </div>
+  </div>
+
+  <!-- Text -->
+  <div class="group">
+    <div class="group-label">Text</div>
+    <div class="grid">
+      <div class="swatch"><div class="chip-text" style="color:#1a1a1a">Primary</div><div class="meta"><p class="name">Primary text</p><p class="var">--text</p><p class="hex">#1a1a1a</p></div></div>
+      <div class="swatch"><div class="chip-text" style="color:#6b7280">Muted</div><div class="meta"><p class="name">Muted / body</p><p class="var">--text-muted</p><p class="hex">#6b7280</p></div></div>
+      <div class="swatch"><div class="chip-text" style="color:#999">Tertiary</div><div class="meta"><p class="name">Caption, timestamp</p><p class="var">--text-tertiary</p><p class="hex">#999999</p></div></div>
+      <div class="swatch"><div class="chip-text" style="color:#c0c0c0">Quiet</div><div class="meta"><p class="name">Eyebrow rest</p><p class="var">--text-quiet</p><p class="hex">#c0c0c0</p></div></div>
+    </div>
+  </div>
+
+  <!-- Borders -->
+  <div class="group">
+    <div class="group-label">Borders & accent</div>
+    <div class="grid">
+      <div class="swatch"><div class="chip outlined" style="background:#ffffff; box-shadow: inset 0 0 0 1px #e5e5e5;"></div><div class="meta"><p class="name">Hairline</p><p class="var">--border</p><p class="hex">#e5e5e5</p></div></div>
+      <div class="swatch"><div class="chip outlined" style="background:#ffffff; box-shadow: inset 0 0 0 1px #f0f0f0;"></div><div class="meta"><p class="name">Softer rule</p><p class="var">--border-soft</p><p class="hex">#f0f0f0</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#3b82f6"></div><div class="meta"><p class="name">Primary</p><p class="var">--primary</p><p class="hex">#3b82f6</p></div></div>
+      <div class="swatch"><div class="chip" style="background:#2563eb"></div><div class="meta"><p class="name">Primary 600</p><p class="var">--primary-600</p><p class="hex">#2563eb</p></div></div>
+    </div>
+  </div>
+
+  <!-- Sentiment -->
+  <div class="group">
+    <div class="group-label">Sentiment tags · news filters</div>
+    <div class="sent-grid">
+      <div class="sent" style="background:#f0fdf4; border-color:#86efac">
+        <span class="pill" style="border-color:#86efac; color:#166534">BULLISH · 利好</span>
+        <p class="label" style="color:#166534">Green</p>
+        <p class="desc" style="color:#166534">bg #f0fdf4 · border #86efac · text #166534</p>
+      </div>
+      <div class="sent" style="background:#fffbeb; border-color:#fcd34d">
+        <span class="pill" style="border-color:#fcd34d; color:#92400e">NEUTRAL · 中性</span>
+        <p class="label" style="color:#92400e">Amber</p>
+        <p class="desc" style="color:#92400e">bg #fffbeb · border #fcd34d · text #92400e</p>
+      </div>
+      <div class="sent" style="background:#fef2f2; border-color:#fca5a5">
+        <span class="pill" style="border-color:#fca5a5; color:#991b1b">BEARISH · 利空</span>
+        <p class="label" style="color:#991b1b">Red</p>
+        <p class="desc" style="color:#991b1b">bg #fef2f2 · border #fca5a5 · text #991b1b</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Luck spectrum -->
+  <div class="group">
+    <div class="group-label">I-Ching luck spectrum · Fortune only</div>
+    <div class="luck">
+      <div style="background:#22c55e"><div class="luck-gua">吉</div><div class="luck-name">DAJI · 大吉</div></div>
+      <div style="background:#4ade80"><div class="luck-gua">吉</div><div class="luck-name">JI · 吉</div></div>
+      <div style="background:#facc15"><div class="luck-gua" style="color:#1a1a1a">吉</div><div class="luck-name" style="color:rgba(0,0,0,0.7)">XIAOJI · 小吉</div></div>
+      <div style="background:#f59e0b"><div class="luck-gua">平</div><div class="luck-name">PING · 平</div></div>
+      <div style="background:#f97316"><div class="luck-gua">险</div><div class="luck-name">XIAN · 险</div></div>
+      <div style="background:#ef4444"><div class="luck-gua">凶</div><div class="luck-name">XIONG · 凶</div></div>
+      <div style="background:#dc2626"><div class="luck-gua">凶</div><div class="luck-name">DAXIONG · 大凶</div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

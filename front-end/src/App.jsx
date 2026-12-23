@@ -10,6 +10,8 @@ const Workspace = lazy(() => import('./pages/Workspace.jsx'));
 // 盘口放大镜(OrderBook) 已隐去：XAUUSD 数据源暂停，前端路由移除（页面文件保留）
 const LeverageCalculator = lazy(() => import('./pages/LeverageCalculator.jsx'));
 const Guide = lazy(() => import('./pages/Guide.jsx'));
+// 运时大轮盘：独立整屏页面，不套工作台外壳也不挂抽屉导航
+const Wheels = lazy(() => import('./pages/Wheels.jsx'));
 import { LanguageProvider } from './hooks/useLanguage.jsx';
 
 // 统一工作台面板：期权透镜 / 数据分析 / 财经动态 / 宏观脉搏 / 流动性浮标 / 每日一卦
@@ -21,7 +23,7 @@ const App = () => {
     try {
       const raw = (window.location.hash || '').replace('#', '').trim();
       const hash = raw.split('?')[0];
-      const known = ['home', 'news', 'fortune', 'leverage-calculator', 'guide', 'analytics', 'macro-pulse', 'option-lens', 'liquidity'];
+      const known = ['home', 'news', 'fortune', 'leverage-calculator', 'guide', 'analytics', 'macro-pulse', 'option-lens', 'liquidity', 'wheels'];
       if (hash && known.includes(hash)) return hash;
       const saved = localStorage.getItem('currentPage');
       if (saved && known.includes(saved)) return saved;
@@ -35,7 +37,9 @@ const App = () => {
   useEffect(() => {
     try {
       localStorage.setItem('currentPage', currentPage);
-      const currentHash = (window.location.hash || '').replace('#', '');
+      // 只比对 '?' 之前的页面名：hash 上的查询串（如 #wheels?token=…）要原样留着，
+      // 否则懒加载的页面还没挂载，参数就被这里重写掉了。
+      const currentHash = (window.location.hash || '').replace('#', '').split('?')[0];
       if (currentHash !== currentPage) {
         window.location.hash = currentPage;
       }
@@ -44,7 +48,7 @@ const App = () => {
 
   // Listen for external hash changes (e.g. TopNav without onNavigate)
   useEffect(() => {
-    const known = ['home', 'forum', 'forum-mod', 'predictions', 'news', 'health', 'health-token', 'health-match', 'trading', 'fortune', 'leverage-calculator', 'guide', 'login', 'register', 'withdrawal-rate', 'liquidity-crisis', 'analytics', 'macro-pulse', 'option-lens', 'liquidity'];
+    const known = ['home', 'forum', 'forum-mod', 'predictions', 'news', 'health', 'health-token', 'health-match', 'trading', 'fortune', 'leverage-calculator', 'guide', 'login', 'register', 'withdrawal-rate', 'liquidity-crisis', 'analytics', 'macro-pulse', 'option-lens', 'liquidity', 'wheels'];
     const onHashChange = () => {
       const hash = (window.location.hash || '').replace('#', '').split('?')[0];
       if (hash && known.includes(hash) && hash !== currentPage) {
@@ -82,6 +86,15 @@ const App = () => {
 const HashApp = ({ currentPage, setCurrentPage }) => {
   if (currentPage === 'home') {
     return <FxLabHome onNavigate={setCurrentPage} />;
+  }
+
+  // 运时大轮盘：自带整屏视觉，不加任何外壳
+  if (currentPage === 'wheels') {
+    return (
+      <Suspense fallback={<div className="muted">Loading…</div>}>
+        <Wheels />
+      </Suspense>
+    );
   }
 
   if (WORKSPACE_PAGES.includes(currentPage)) {

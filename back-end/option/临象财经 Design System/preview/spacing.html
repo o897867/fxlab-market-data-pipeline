@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- @dsCard group="Spacing" name="Spacing & Radii" subtitle="8-px scale, small radii, shadows rare" viewport="1120x1100" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spacing · Radii · Shadows</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { padding: 40px 48px; background: var(--bg); font-family: var(--font-sans); color: var(--text); }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  h1 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; margin: 0 0 4px; letter-spacing: -0.01em;}
+  .sub { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 36px; }
+  .group-label {
+    display: flex; align-items: center; gap: 14px; margin: 36px 0 18px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--text-tertiary);
+  }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* Spacing scale */
+  .scale { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; }
+  .scale-row { display: grid; grid-template-columns: 64px 60px 1fr; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+  .scale-row:last-child { border-bottom: none; }
+  .scale-tok { font-family: var(--font-mono); font-size: 11px; color: var(--text); letter-spacing: 0.05em; }
+  .scale-px { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+  .scale-bar { height: 8px; background: #1a1a1a; border-radius: 2px; }
+
+  /* Radii row */
+  .radii { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .radii .card { background: var(--bg-paper); border: 1px solid var(--border); padding: 18px 14px; text-align: center; }
+  .radii .square { width: 54px; height: 54px; background: #e5e7eb; margin: 0 auto 10px; border: 1px solid #d4d4d4; }
+  .radii .name { font-family: var(--font-sans); font-size: 12px; color: var(--text); margin: 0 0 2px; }
+  .radii .tok { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); letter-spacing: 0.05em; }
+
+  /* Shadows row */
+  .shadows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .shadows .box { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; padding: 24px 20px; text-align: center; }
+  .shadows .chip { width: 80px; height: 54px; background: var(--bg-paper); border-radius: 6px; margin: 6px auto 16px; border: 1px solid var(--border-soft); }
+  .shadows .name { font-family: var(--font-sans); font-size: 12px; color: var(--text); margin: 0 0 2px; }
+  .shadows .tok { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); letter-spacing: 0.05em; }
+
+  /* Measure */
+  .measure-demo { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; padding: 32px; }
+  .measure-col { max-width: 720px; margin: 0 auto; border-left: 1px dashed var(--border); border-right: 1px dashed var(--border); padding: 0 20px; }
+  .measure-col h3 { font-family: var(--font-serif); font-size: 18px; font-weight: 500; margin: 0 0 8px; }
+  .measure-col p { font-family: var(--font-sans); font-size: 13px; line-height: 1.75; color: var(--text-muted); margin: 0 0 8px; }
+  .measure-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); letter-spacing: 0.13em; text-transform: uppercase; text-align: center; margin: 12px 0 0; }
+
+  .note { font-family: var(--font-sans); font-size: 12px; color: var(--text-muted); line-height: 1.6; max-width: 640px; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Spacing, radii, shadows</h1>
+  <p class="sub">8-px base · small radii · shadows rare</p>
+
+  <div class="group-label">Spacing scale</div>
+  <div class="scale">
+    <div class="scale-row"><span class="scale-tok">--sp-1</span><span class="scale-px">4 px</span><div class="scale-bar" style="width:4px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-2</span><span class="scale-px">8 px</span><div class="scale-bar" style="width:8px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-3</span><span class="scale-px">12 px</span><div class="scale-bar" style="width:12px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-4</span><span class="scale-px">16 px</span><div class="scale-bar" style="width:16px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-5</span><span class="scale-px">20 px</span><div class="scale-bar" style="width:20px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-6</span><span class="scale-px">24 px</span><div class="scale-bar" style="width:24px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-7</span><span class="scale-px">32 px · section</span><div class="scale-bar" style="width:32px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-8</span><span class="scale-px">48 px</span><div class="scale-bar" style="width:48px"></div></div>
+    <div class="scale-row"><span class="scale-tok">--sp-9</span><span class="scale-px">64 px</span><div class="scale-bar" style="width:64px"></div></div>
+  </div>
+
+  <div class="group-label">Radii</div>
+  <div class="radii">
+    <div class="card"><div class="square" style="border-radius:4px"></div><p class="name">Pill / select</p><p class="tok">--radius-xs · 4</p></div>
+    <div class="card"><div class="square" style="border-radius:6px"></div><p class="name">Button</p><p class="tok">--radius-sm · 6</p></div>
+    <div class="card"><div class="square" style="border-radius:8px"></div><p class="name">Card, tile</p><p class="tok">--radius · 8</p></div>
+    <div class="card"><div class="square" style="border-radius:12px"></div><p class="name">Weekly, Fortune, CTA</p><p class="tok">--radius-lg · 12</p></div>
+    <div class="card"><div class="square" style="border-radius:999px"></div><p class="name">Badge, bar</p><p class="tok">--radius-pill · 999</p></div>
+  </div>
+
+  <div class="group-label">Shadows · used sparingly</div>
+  <div class="shadows">
+    <div class="box"><div class="chip" style="box-shadow:none; border:1px solid var(--border)"></div><p class="name">None (editorial)</p><p class="tok">hairline only</p></div>
+    <div class="box"><div class="chip" style="box-shadow:0 1px 2px rgba(15,23,42,0.06)"></div><p class="name">Small</p><p class="tok">--shadow-sm</p></div>
+    <div class="box"><div class="chip" style="box-shadow:0 2px 10px rgba(15,23,42,0.08)"></div><p class="name">Default</p><p class="tok">--shadow</p></div>
+    <div class="box"><div class="chip" style="box-shadow:0 6px 20px rgba(15,23,42,0.12)"></div><p class="name">Large</p><p class="tok">--shadow-lg</p></div>
+  </div>
+  <p class="note">Shadows are reserved for legacy admin surfaces (drawer, modals). Editorial cards on Home / News / Fortune use hairline borders only — no elevation.</p>
+
+  <div class="group-label">Editorial measure</div>
+  <div class="measure-demo">
+    <div class="measure-col">
+      <h3>每周宏观 · 美联储的沉默</h3>
+      <p>单栏 720 像素是整个编辑系统的骨架。这不是浮动的网格，而是一个固定的阅读宽度——像报纸的头版，让读者知道视线应该落在哪里。</p>
+      <p>Body copy sits at 13 / 1.75 to give Chinese and English equal breathing room. Sections separate with 32 px of vertical air and a single hairline.</p>
+    </div>
+    <p class="measure-label">— 720px measure —</p>
+  </div>
+</div>
+</body>
+</html>

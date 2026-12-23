@@ -1,0 +1,356 @@
+<!doctype html>
+<!-- @dsCard group="UI Kit — Mobile" name="期权透镜 · Mobile" subtitle="预期范围 + 问问市场 + 押注分布 · 零术语 · 方向靠文字非红绿 · 编辑式终端风格" viewport="900x1000" -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>期权透镜 · Options Lens (Mobile)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/brain.png">
+<link rel="stylesheet" href="../../colors_and_type.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'DM Sans','Noto Sans SC',sans-serif; background: #e9eaee; color: #1a1a1a; min-height: 100vh; }
+  button, a, input { font: inherit; color: inherit; }
+  button { background: none; border: none; cursor: pointer; padding: 0; }
+
+  .stage { min-height: 100vh; padding: 40px 24px 80px; }
+  .stage__head { max-width: 900px; margin: 0 auto 28px; }
+  .stage__title { font-family: 'Lora','Noto Serif SC',serif; font-size: 24px; font-weight: 400; letter-spacing: -0.01em; margin: 0; }
+  .stage__sub { font-family: 'DM Mono',monospace; font-size: 10px; letter-spacing: 0.14em; color: #6b7280; text-transform: uppercase; margin: 3px 0 0; }
+  .deck { max-width: 900px; margin: 0 auto; display: flex; justify-content: center; }
+
+  /* iPhone */
+  .phone { width: 390px; height: 844px; background: #0a0a0a; border-radius: 54px; padding: 12px; box-shadow: 0 1px 0 rgba(255,255,255,0.22) inset, 0 30px 70px -20px rgba(20,22,30,0.4); position: relative; }
+  .phone__screen { width: 100%; height: 100%; background: var(--ol-bg); border-radius: 44px; overflow: hidden; position: relative; }
+  .phone__notch { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 112px; height: 32px; background: #0a0a0a; border-radius: 999px; z-index: 30; }
+  .phone__status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 20px 30px 0; z-index: 25; font-family: -apple-system,'SF Pro',system-ui; font-weight: 600; font-size: 15px; color: #1a1a1a; }
+  .phone__status-right { display: flex; align-items: center; gap: 5px; }
+  .phone__home { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; background: #1a1a1a; opacity: 0.85; border-radius: 999px; z-index: 35; }
+
+  /* ── Options Lens scope — editorial-terminal (light) ── */
+  .ol {
+    --ol-bg:#f4f5f8; --ol-paper:#ffffff; --ol-soft:#f8fafc;
+    --ol-line:#e5e5e5; --ol-line-soft:#f0f0f0;
+    --ol-ink:#1a1a1a; --ol-2:#4b5563; --ol-3:#8a909c; --ol-4:#b4bac4;
+    --ol-up:#0f766e;  --ol-up-soft:#d7f1ec;  --ol-up-wall:#0b5d57;   /* 赌涨 teal */
+    --ol-prot:#b45309; --ol-prot-soft:#f8e6cf; --ol-prot-wall:#8a3f07; /* 买保护 amber */
+    --ol-accent:#1a1a1a;
+    --mono:'DM Mono','JetBrains Mono','SF Mono',monospace;
+    --serif:'Lora','Noto Serif SC',serif;
+    position: absolute; inset: 0; padding: 54px 0 30px; overflow-y: auto; scrollbar-width: none;
+    background: var(--ol-bg); color: var(--ol-ink); font-variant-numeric: tabular-nums;
+  }
+  .ol::-webkit-scrollbar { display: none; }
+  .ol .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* app bar */
+  .ol-bar { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; justify-content: space-between; padding: 11px 18px; background: rgba(244,245,248,0.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ol-line); }
+  .ol-brand { font-family: var(--serif); font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+  .ol-brand .lt { color: var(--ol-3); font-weight: 400; }
+  .ol-ticker { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; padding: 5px 11px; border: 1px solid var(--ol-line); border-radius: 7px; background: var(--ol-paper); color: var(--ol-ink); }
+  .ol-ticker .cn { color: var(--ol-3); font-family: var(--serif); font-size: 12px; }
+  .ol-ticker .car { color: var(--ol-4); font-size: 10px; }
+
+  /* card */
+  .card { margin: 16px 16px 0; background: var(--ol-paper); border: 1px solid var(--ol-line); border-radius: 14px; padding: 20px; }
+  .card__eyebrow { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ol-3); margin: 0 0 14px; }
+  .card__eyebrow .n { color: var(--ol-4); }
+  .card__eyebrow .rule { flex: 1; height: 1px; background: var(--ol-line); }
+
+  /* quote row */
+  .quote { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .quote__price { font-family: var(--mono); font-size: 26px; font-weight: 500; letter-spacing: -0.01em; }
+  .quote__chg { font-family: var(--mono); font-size: 12px; color: var(--ol-2); }
+  .quote__chg .tag { font-size: 10px; color: var(--ol-3); margin-left: 4px; }
+
+  /* big conclusion */
+  .lead { font-family: var(--serif); font-size: 20px; font-weight: 400; line-height: 1.45; letter-spacing: -0.005em; margin: 0 0 16px; }
+  .lead em { font-style: normal; font-weight: 600; }
+  .lead .rng { font-family: var(--mono); font-weight: 500; font-style: normal; }
+
+  /* band chart */
+  .band-svg { width: 100%; height: 188px; display: block; }
+  .band-area { fill: var(--ol-ink); opacity: 0.06; }
+  .band-edge { fill: none; stroke: var(--ol-ink); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.45; }
+  .band-mid { fill: none; stroke: var(--ol-ink); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.25; }
+  .band-hist { fill: none; stroke: var(--ol-ink); stroke-width: 1.6; }
+  .band-dot { fill: var(--ol-ink); }
+  .band-lab { font-family: var(--mono); font-size: 10px; fill: var(--ol-2); }
+  .band-ax { font-family: var(--mono); font-size: 9px; fill: var(--ol-3); letter-spacing: 0.04em; }
+  .band-vline { stroke: var(--ol-line); stroke-width: 1; }
+
+  .caption { font-family: 'DM Sans',sans-serif; font-size: 12px; line-height: 1.55; color: var(--ol-3); margin: 12px 0 0; }
+
+  /* ask the market */
+  .ask__title { font-family: var(--serif); font-size: 17px; font-weight: 500; margin: 0 0 4px; }
+  .ask__sub { font-family: 'DM Sans',sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--ol-3); margin: 0 0 16px; }
+  .ask__field { display: flex; align-items: center; border: 1px solid var(--ol-line); border-radius: 10px; padding: 0 14px; height: 52px; background: var(--ol-soft); transition: border-color 150ms, box-shadow 150ms; }
+  .ask__field:focus-within { border-color: var(--ol-ink); box-shadow: 0 0 0 3px rgba(26,26,26,0.07); background: var(--ol-paper); }
+  .ask__pfx { font-family: var(--mono); font-size: 20px; color: var(--ol-3); margin-right: 6px; }
+  .ask__input { flex: 1; border: none; outline: none; background: transparent; font-family: var(--mono); font-size: 22px; font-weight: 500; letter-spacing: -0.01em; color: var(--ol-ink); width: 100%; }
+  .ask__steppers { display: flex; gap: 6px; }
+  .ask__step { width: 30px; height: 30px; border: 1px solid var(--ol-line); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 16px; color: var(--ol-2); background: var(--ol-paper); }
+  .ask__step:active { background: var(--ol-soft); }
+  .ask__result { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ol-line-soft); }
+  .ask__prob { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .ask__pct { font-family: var(--mono); font-size: 32px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+  .ask__mood { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--ol-line); color: var(--ol-2); }
+  .ask__sentence { font-family: 'DM Sans',sans-serif; font-size: 13px; line-height: 1.55; color: var(--ol-2); margin: 0; }
+  .ask__sentence b { font-weight: 600; color: var(--ol-ink); }
+
+  /* info disclosure */
+  .info { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 999px; border: 1px solid var(--ol-3); color: var(--ol-3); font-family: var(--mono); font-size: 9px; font-style: italic; line-height: 1; cursor: pointer; flex-shrink: 0; }
+  .info-note { font-family: 'DM Sans',sans-serif; font-size: 11px; line-height: 1.5; color: var(--ol-3); margin: 10px 0 0; padding: 9px 11px; background: var(--ol-soft); border-radius: 8px; border: 1px solid var(--ol-line-soft); display: none; }
+  .info-note.show { display: block; }
+
+  /* distribution ladder */
+  .lad-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; margin-bottom: 10px; }
+  .lad-labels .l { color: var(--ol-prot); }
+  .lad-labels .r { color: var(--ol-up); }
+  .ladder { display: flex; flex-direction: column; }
+  .lrow { display: grid; grid-template-columns: 1fr 50px 1fr; align-items: center; height: 30px; cursor: pointer; position: relative; }
+  .lrow:hover .ltrack__bar, .lrow.sel .ltrack__bar { opacity: 1; }
+  .lrow.sel .lprice { color: var(--ol-ink); font-weight: 500; }
+  .ltrack { height: 16px; position: relative; display: flex; align-items: center; }
+  .ltrack--l { justify-content: flex-end; }
+  .ltrack--r { justify-content: flex-start; }
+  .ltrack__bar { height: 14px; border-radius: 3px; opacity: 0.82; transition: opacity 150ms; }
+  .ltrack--l .ltrack__bar { background: var(--ol-prot-soft); border-right: 2px solid var(--ol-prot); }
+  .ltrack--r .ltrack__bar { background: var(--ol-up-soft); border-left: 2px solid var(--ol-up); }
+  .lrow[data-wall="up"] .ltrack--r .ltrack__bar { background: var(--ol-up); border-left-color: var(--ol-up-wall); }
+  .lrow[data-wall="prot"] .ltrack--l .ltrack__bar { background: var(--ol-prot); border-right-color: var(--ol-prot-wall); }
+  .lprice { font-family: var(--mono); font-size: 11.5px; text-align: center; color: var(--ol-2); }
+  .lad-now { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; height: 26px; }
+  .lad-now__line { height: 1px; background: var(--ol-ink); opacity: 0.25; }
+  .lad-now__tag { font-family: var(--mono); font-size: 10px; color: var(--ol-ink); white-space: nowrap; padding: 0 6px; }
+  .lad-detail { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--ol-line); border-radius: 10px; background: var(--ol-soft); font-family: 'DM Sans',sans-serif; font-size: 12.5px; line-height: 1.55; color: var(--ol-2); }
+  .lad-detail .mono { font-family: var(--mono); color: var(--ol-ink); font-weight: 500; }
+  .lad-detail .up { color: var(--ol-up); font-weight: 600; }
+  .lad-detail .prot { color: var(--ol-prot); font-weight: 600; }
+
+  .ol-foot { padding: 22px 18px 8px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.03em; color: var(--ol-4); line-height: 1.6; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage__head">
+    <h1 class="stage__title">期权透镜 · Options Lens</h1>
+    <p class="stage__sub">把期权信号翻译成人话 · 移动端 · 编辑式终端风格</p>
+  </div>
+
+  <div class="deck">
+    <div class="phone">
+      <div class="phone__screen">
+        <div class="phone__status">
+          <span>9:41</span>
+          <div class="phone__status-right">
+            <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="2.8" height="4" rx=".6" fill="currentColor"/><rect x="4.4" y="5" width="2.8" height="6" rx=".6" fill="currentColor"/><rect x="8.8" y="3" width="2.8" height="8" rx=".6" fill="currentColor"/><rect x="13.2" y="0" width="2.8" height="11" rx=".6" fill="currentColor"/></svg>
+            <svg width="24" height="11" viewBox="0 0 24 11"><rect x="0.5" y="0.5" width="20" height="10" rx="3" stroke="currentColor" stroke-opacity=".4" fill="none"/><rect x="2" y="2" width="17" height="7" rx="1.6" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="phone__notch"></div>
+
+        <div class="ol" data-screen-label="期权透镜 · Mobile">
+
+          <!-- app bar -->
+          <div class="ol-bar">
+            <div class="ol-brand">期权<span class="lt">透镜</span></div>
+            <button class="ol-ticker">MU <span class="cn">美光</span> <span class="car">▾</span></button>
+          </div>
+
+          <!-- ① 预期范围 -->
+          <section class="card">
+            <p class="card__eyebrow"><span class="n">01</span><span>预期范围 · EXPECTED RANGE</span><span class="rule"></span></p>
+            <div class="quote">
+              <span class="quote__price">$123.40</span>
+              <span class="quote__chg">+1.2%<span class="tag">今天</span></span>
+            </div>
+            <p class="lead">到 <em>7月18日</em>,MU 大概率落在 <span class="rng">$112 – $134</span> 之间<span style="color:var(--ol-3)">(±9%)</span></p>
+
+            <svg class="band-svg" viewBox="0 0 340 188" preserveAspectRatio="none">
+              <!-- divider between history and forecast -->
+              <line class="band-vline" x1="150" y1="14" x2="150" y2="172"/>
+              <!-- forecast cone -->
+              <polygon class="band-area" points="150,95 330,42 330,150"/>
+              <line class="band-edge" x1="150" y1="95" x2="330" y2="42"/>
+              <line class="band-edge" x1="150" y1="95" x2="330" y2="150"/>
+              <line class="band-mid"  x1="150" y1="95" x2="330" y2="96"/>
+              <!-- history -->
+              <polyline class="band-hist" points="12,130 34,124 56,128 78,117 100,121 122,107 138,100 150,95"/>
+              <circle class="band-dot" cx="150" cy="95" r="3.5"/>
+              <!-- labels -->
+              <text class="band-lab" x="330" y="38" text-anchor="end">$134</text>
+              <text class="band-lab" x="330" y="162" text-anchor="end">$112</text>
+              <text class="band-lab" x="146" y="86" text-anchor="end">$123.40</text>
+              <!-- axis -->
+              <text class="band-ax" x="150" y="184" text-anchor="middle">今天</text>
+              <text class="band-ax" x="330" y="184" text-anchor="end">7/18 到期</text>
+            </svg>
+
+            <p class="caption">阴影 = 市场押注的波动范围,越宽说明市场越不确定。</p>
+          </section>
+
+          <!-- ② 问问市场 -->
+          <section class="card">
+            <p class="card__eyebrow"><span class="n">02</span><span>问问市场 · ASK THE MARKET</span><span class="rule"></span></p>
+            <h2 class="ask__title">到了你的目标价,有多大可能?</h2>
+            <p class="ask__sub">输入一个价格,看市场现在怎么定价它的概率。</p>
+
+            <div class="ask__field">
+              <span class="ask__pfx">$</span>
+              <input class="ask__input mono" id="target" type="text" inputmode="decimal" value="130">
+              <div class="ask__steppers">
+                <button class="ask__step" data-step="-1" aria-label="减">−</button>
+                <button class="ask__step" data-step="1" aria-label="加">+</button>
+              </div>
+            </div>
+
+            <div class="ask__result">
+              <div class="ask__prob">
+                <span class="ask__pct" id="pct">28%</span>
+                <span class="ask__mood" id="mood">机会一般</span>
+              </div>
+              <p class="ask__sentence" id="ask-sentence"></p>
+              <p class="info-note" id="ask-note">这是市场<b>定价</b>出来的概率,反映现在大家愿意花多少钱赌这件事 —— 不是预言,也不保证发生。</p>
+              <div style="display:flex; align-items:center; gap:7px; margin-top:12px;">
+                <span class="info" data-note="ask-note">i</span>
+                <span style="font-family:var(--mono); font-size:10px; color:var(--ol-4); letter-spacing:0.03em;">概率怎么来的?</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ③ 押注分布 -->
+          <section class="card">
+            <p class="card__eyebrow"><span class="n">03</span><span>押注分布 · WHERE THE MONEY IS</span><span class="rule"></span></p>
+            <h2 class="ask__title" style="margin-bottom:12px;">大家把钱押在哪儿?</h2>
+            <p class="lead" style="font-size:17px; margin-bottom:18px;">押得最多的:<span class="rng">$130</span> 挤满<em style="color:var(--ol-up)">赌涨</em>,<span class="rng">$120/$110</span> 堆着<em style="color:var(--ol-prot)">保护盘</em></p>
+
+            <div class="lad-labels">
+              <span class="l">← 赌跌 · 买保护</span>
+              <span class="r">赌涨 →</span>
+            </div>
+
+            <div class="ladder" id="ladder"></div>
+
+            <p class="caption">条越长 = 在那个价位押注的钱越多。<span style="color:var(--ol-4)">点任意价位看明细。</span></p>
+
+            <div class="lad-detail" id="lad-detail"></div>
+
+            <p class="info-note" id="dist-note">这些是未平仓的合约数量,反映“还没了结”的押注。数据截至昨日收盘,盘中不实时更新。</p>
+            <div style="display:flex; align-items:center; gap:7px; margin-top:12px;">
+              <span class="info" data-note="dist-note">i</span>
+              <span style="font-family:var(--mono); font-size:10px; color:var(--ol-4); letter-spacing:0.03em;">数据什么时候的?</span>
+            </div>
+          </section>
+
+          <p class="ol-foot">期权透镜 · 市场信号翻译,仅供参考,不构成投资建议</p>
+        </div>
+        <div class="phone__home"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── shared model inputs (the React app feeds these from the API) ── */
+const CURRENT = 123.40;
+const BAND_LOW = 112, BAND_HIGH = 134;
+const RANGE_PCT = 0.09;                              // the published ±9%
+const SIGMA = CURRENT * RANGE_PCT;                   // ≈ 11.1 → $130 ⇒ ~28%
+const EXPIRY = '7/18';
+
+const STRIKES = [ // display high → low
+  { k:140, call:8000,  put:1000  },
+  { k:135, call:14000, put:2000  },
+  { k:130, call:31000, put:5000,  wall:'up'   },
+  { k:125, call:12000, put:9000  },
+  { k:120, call:6000,  put:22000, wall:'prot' },
+  { k:115, call:3000,  put:14000 },
+  { k:110, call:2000,  put:19000, wall:'prot' },
+  { k:105, call:1000,  put:8000  },
+];
+const MAXOI = Math.max(...STRIKES.flatMap(s => [s.call, s.put]));
+
+/* ── normal CDF ── */
+function phi(z){
+  const t = 1/(1+0.2316419*Math.abs(z));
+  const d = 0.3989423*Math.exp(-z*z/2);
+  let p = d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return z>0 ? 1-p : p;
+}
+function fmt(n){ return n.toLocaleString('en-US'); }
+
+/* ── ① + ② ask the market ── */
+const input = document.getElementById('target');
+function updateAsk(){
+  let v = parseFloat((input.value||'').replace(/[^0-9.]/g,''));
+  const pctEl = document.getElementById('pct');
+  const moodEl = document.getElementById('mood');
+  const sEl = document.getElementById('ask-sentence');
+  if (isNaN(v)) { pctEl.textContent='—'; moodEl.textContent=''; sEl.innerHTML='输入一个目标价试试。'; return; }
+  const above = v >= CURRENT;
+  const z = (v - CURRENT)/SIGMA;
+  const prob = above ? (1 - phi(z)) : phi(z);
+  const pc = Math.round(prob*100);
+  let mood = pc>=55 ? '挺有可能' : pc>=25 ? '机会一般' : '有点难';
+  pctEl.textContent = pc + '%';
+  moodEl.textContent = mood;
+  const dir = above ? '上方' : '下方';
+  sEl.innerHTML = `市场认为 ${EXPIRY} 收在 <b>$${v}</b> ${dir}的概率约 <b>${pc}%</b> · ${mood}。`
+    + (above
+        ? `<br><span style="color:var(--ol-3)">也就是说,你手里的 MU 涨到这个价并守住,市场觉得机会${mood==='挺有可能'?'不错':mood==='机会一般'?'一般':'偏小'}。</span>`
+        : `<br><span style="color:var(--ol-3)">也就是说,市场觉得跌到这个价的可能性${mood==='挺有可能'?'不低,值得留意':'不算大'}。</span>`);
+}
+input.addEventListener('input', updateAsk);
+document.querySelectorAll('.ask__step').forEach(b => b.addEventListener('click', () => {
+  let v = parseFloat((input.value||'').replace(/[^0-9.]/g,'')) || CURRENT;
+  v = Math.round(v + parseInt(b.dataset.step,10));
+  input.value = v; updateAsk();
+}));
+
+/* ── ③ ladder ── */
+function detailFor(s){
+  const lead = s.call > s.put ? '<span class="up">赌涨为主</span>' : '<span class="prot">买保护为主</span>';
+  let tail = '';
+  if (s.wall==='up') tail = ' · 全场赌涨押得最重';
+  else if (s.wall==='prot' && s.k===120) tail = ' · 全场保护盘押得最重';
+  return `<span class="mono">$${s.k}</span>:<span class="up">${fmt(s.call)} 份赌涨</span> · <span class="prot">${fmt(s.put)} 份买保护</span> — 这里以${lead}${tail}。`;
+}
+const ladder = document.getElementById('ladder');
+const detail = document.getElementById('lad-detail');
+let html = '';
+STRIKES.forEach((s, i) => {
+  const lw = (s.put/MAXOI*100).toFixed(1);
+  const rw = (s.call/MAXOI*100).toFixed(1);
+  html += `<div class="lrow" data-i="${i}" ${s.wall?`data-wall="${s.wall}"`:''}>
+    <div class="ltrack ltrack--l"><div class="ltrack__bar" style="width:${lw}%"></div></div>
+    <div class="lprice">$${s.k}</div>
+    <div class="ltrack ltrack--r"><div class="ltrack__bar" style="width:${rw}%"></div></div>
+  </div>`;
+  if (s.k===125) {
+    html += `<div class="lad-now"><div class="lad-now__line"></div><div class="lad-now__tag">现价 $123.40</div><div class="lad-now__line"></div></div>`;
+  }
+});
+ladder.innerHTML = html;
+function selectRow(i){
+  document.querySelectorAll('.lrow').forEach(r => r.classList.toggle('sel', +r.dataset.i===i));
+  detail.innerHTML = detailFor(STRIKES[i]);
+}
+ladder.addEventListener('click', e => {
+  const row = e.target.closest('.lrow'); if (!row) return;
+  selectRow(+row.dataset.i);
+});
+
+/* ── info toggles ── */
+document.querySelectorAll('.info').forEach(b => b.addEventListener('click', () => {
+  document.getElementById(b.dataset.note).classList.toggle('show');
+}));
+
+/* init */
+updateAsk();
+selectRow(2); // default highlight $130 wall
+</script>
+</body>
+</html>

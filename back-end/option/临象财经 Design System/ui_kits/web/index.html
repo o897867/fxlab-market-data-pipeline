@@ -1,0 +1,658 @@
+<!doctype html>
+<!-- @dsCard group="UI Kit — Web" name="Web UI kit" subtitle="Home / News / Fortune — full 740-px editorial product" viewport="900x1400" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LinXiangFinance · Web UI kit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/brain.png">
+<link rel="stylesheet" href="../../colors_and_type.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--bg); color: var(--text); font-size: var(--fs-body); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; display: block; }
+
+  /* ── Chrome · view switcher sits above the 740px column ──────── */
+  .uk-chrome {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 24px; background: rgba(255,255,255,0.94);
+    backdrop-filter: saturate(140%) blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .uk-chrome__title { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
+  .uk-chrome__tabs { display: flex; gap: 4px; background: var(--panel-2); border-radius: 999px; padding: 3px; border: 1px solid var(--border); }
+  .uk-chrome__tab { font-family: var(--font-sans); font-size: 12px; padding: 6px 14px; border-radius: 999px; color: var(--text-muted); transition: all 150ms ease; }
+  .uk-chrome__tab.active { background: var(--text); color: #fff; }
+  .uk-chrome__tab:hover:not(.active) { color: var(--text); }
+
+  /* ── Measure ─────────────────────────────────────────────────── */
+  .uk-col { max-width: 740px; margin: 0 auto; padding: 0 20px; background: var(--bg-paper); min-height: calc(100vh - 48px); }
+
+  /* ── TopNav ──────────────────────────────────────────────────── */
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .brand { font-family: var(--font-serif); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+  .brand .lt { font-weight: 300; color: var(--text-muted); margin-left: 6px; }
+  .nav-links { display: flex; align-items: center; gap: 22px; }
+  .nav-link { font-family: var(--font-sans); font-size: 13px; color: var(--text-muted); padding: 4px 0; transition: color 150ms; }
+  .nav-link:hover { color: var(--text); }
+  .nav-link.active { color: var(--text); position: relative; }
+  .nav-link.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -19px; height: 1px; background: var(--text); }
+  .nav-cta { font-family: var(--font-sans); font-size: 12px; padding: 7px 14px; border: 1px solid var(--text); border-radius: 6px; color: var(--text); transition: all 120ms; }
+  .nav-cta:hover { background: var(--text); color: #fff; }
+
+  /* ── Section header ──────────────────────────────────────────── */
+  .sec-head { display: flex; align-items: center; gap: 14px; margin: 40px 0 16px; }
+  .sec-head__label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); white-space: nowrap; }
+  .sec-head__rule { flex: 1; height: 1px; background: var(--border); }
+  .sec-head__link { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); white-space: nowrap; transition: opacity 150ms; }
+  .sec-head__link:hover { opacity: 0.65; }
+
+  /* ╔═════════════════════════════════════════════════════════════╗
+     ║                         HOME VIEW                           ║
+     ╚═════════════════════════════════════════════════════════════╝ */
+
+  .hero { padding: 56px 0 36px; }
+  .hero__eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 20px; }
+  .hero__title { font-family: var(--font-serif); font-size: clamp(30px, 4.6vw, 40px); font-weight: 400; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 20px; max-width: 620px; }
+  .hero__title em { font-style: italic; color: var(--text-muted); }
+  .hero__desc { font-family: var(--font-sans); font-size: 14px; line-height: 1.75; color: var(--text-muted); max-width: 480px; margin: 0 0 28px; }
+  .hero__actions { display: flex; align-items: center; gap: 20px; }
+  .btn-outline { font-family: var(--font-sans); font-size: 13px; padding: 10px 20px; border: 1px solid var(--text); color: var(--text); border-radius: 6px; transition: all 120ms; }
+  .btn-outline:hover { background: var(--text); color: #fff; }
+  .btn-outline--sm { font-size: 12px; padding: 7px 14px; }
+  .btn-link { font-family: var(--font-sans); font-size: 13px; color: var(--text-muted); transition: opacity 150ms; }
+  .btn-link:hover { color: var(--text); }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border); border-radius: 8px; margin: 8px 0 12px; }
+  .stats__item { padding: 24px 20px; text-align: center; border-right: 1px solid var(--border); }
+  .stats__item:last-child { border-right: none; }
+  .stats__val { font-family: var(--font-serif); font-size: 22px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .stats__label { font-family: var(--font-sans); font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.01em; }
+
+  /* Features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .feature { border: 1px solid var(--border); border-radius: 8px; padding: 22px 20px; background: var(--bg-paper); }
+  .feature__icon { color: var(--text); margin-bottom: 14px; width: 14px; height: 14px; }
+  .feature__title { font-family: var(--font-serif); font-size: 15px; font-weight: 500; margin: 0 0 6px; }
+  .feature__desc { font-family: var(--font-sans); font-size: 12px; line-height: 1.55; color: var(--text-muted); margin: 0; }
+
+  /* Two-column news + weekly */
+  .two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; }
+  @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; gap: 20px; } }
+
+  /* News list (home) */
+  .news-item-h { padding: 18px 0; border-top: 1px solid var(--border); cursor: pointer; transition: opacity 150ms; }
+  .news-item-h:first-child { border-top: none; padding-top: 0; }
+  .news-item-h:hover { opacity: 0.75; }
+  .news-item-h__title { font-family: var(--font-serif); font-size: 14px; font-weight: 500; line-height: 1.4; margin: 0 0 6px; color: var(--text); }
+  .news-item-h__summary { font-family: var(--font-sans); font-size: 12px; line-height: 1.6; color: var(--text-muted); margin: 0 0 8px; }
+  .news-item-h__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .news-item-h__source { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+  .news-item-h__time { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); letter-spacing: 0.03em; }
+  .dot-sep { width: 2px; height: 2px; border-radius: 999px; background: var(--text-quiet); }
+
+  /* Sentiment/impact badge */
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.5; }
+  .badge--green { background: var(--tag-green-bg); border-color: var(--tag-green-border); color: var(--tag-green-text); }
+  .badge--red   { background: var(--tag-red-bg); border-color: var(--tag-red-border); color: var(--tag-red-text); }
+  .badge--amber { background: var(--tag-amber-bg); border-color: var(--tag-amber-border); color: var(--tag-amber-text); }
+  .badge--gray  { background: var(--panel-2); border-color: var(--border); color: var(--text-muted); }
+
+  /* Weekly card */
+  .weekly { border: 1px solid var(--border); border-radius: 12px; padding: 22px 22px; background: var(--bg-paper); }
+  .weekly__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .weekly__title { font-family: var(--font-serif); font-size: 15px; font-weight: 500; line-height: 1.35; margin: 0; max-width: 220px; }
+  .weekly__week { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); letter-spacing: 0.08em; white-space: nowrap; }
+  .weekly__div { height: 1px; background: var(--border-soft); margin: 16px 0; }
+  .weekly__bullets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .weekly__bullet { display: flex; gap: 10px; font-family: var(--font-sans); font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+  .weekly__dot { flex-shrink: 0; width: 4px; height: 4px; border-radius: 999px; background: var(--text); margin-top: 7px; }
+  .weekly__bullet p { margin: 0; }
+
+  /* Fortune banner */
+  .fortune-banner { display: grid; grid-template-columns: 72px 1fr auto; gap: 20px; align-items: center; border: 1px solid var(--border); border-radius: 12px; padding: 22px 26px; background: var(--bg-paper); }
+  @media (max-width: 560px) { .fortune-banner { grid-template-columns: 56px 1fr; } .fortune-banner .fortune-banner__cta { grid-column: 1 / -1; } }
+  .fortune-banner__shrine { font-family: var(--font-gua); font-size: 44px; color: var(--text); line-height: 1; text-align: center; }
+  .fortune-banner__top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .fortune-banner__name { font-family: var(--font-serif); font-size: 17px; font-weight: 500; color: var(--text); }
+  .fortune-tag { font-family: var(--font-mono); font-size: 10px; padding: 1px 7px; border-radius: 4px; letter-spacing: 0.08em; }
+  .fortune-tag--小吉 { background: #fffbeb; color: #92400e; }
+  .fortune-tag--吉   { background: #f0fdf4; color: #166534; }
+  .fortune-tag--平   { background: var(--panel-2); color: var(--text-muted); }
+  .fortune-banner__sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.05em; margin: 0 0 6px; }
+  .fortune-banner__verdict { font-family: var(--font-sans); font-size: 12px; line-height: 1.55; color: var(--text-muted); margin: 0; max-width: 340px; }
+
+  /* CTA */
+  .cta { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; background: var(--text); color: #fff; border-radius: 12px; padding: 28px 32px; }
+  .cta__title { font-family: var(--font-serif); font-size: 18px; font-weight: 500; letter-spacing: -0.005em; margin: 0 0 4px; }
+  .cta__desc { font-family: var(--font-sans); font-size: 12px; line-height: 1.55; color: #aaa; margin: 0; max-width: 360px; }
+  .cta .btn-outline { border-color: #fff; color: #fff; }
+  .cta .btn-outline:hover { background: #fff; color: var(--text); }
+
+  /* Footer */
+  .footer { margin-top: 48px; padding: 24px 0 36px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .footer__copy { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.05em; color: var(--text-tertiary); margin: 0; }
+  .footer__links { display: flex; gap: 20px; }
+  .footer__link { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); transition: color 150ms; }
+  .footer__link:hover { color: var(--text); }
+
+  /* ╔═════════════════════════════════════════════════════════════╗
+     ║                         NEWS VIEW                           ║
+     ╚═════════════════════════════════════════════════════════════╝ */
+
+  .news-mast { padding: 40px 0 24px; }
+  .news-mast__eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 10px; }
+  .news-mast__title { font-family: var(--font-serif); font-size: 32px; font-weight: 400; letter-spacing: -0.015em; margin: 0 0 14px; }
+  .news-mast__meta-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .news-mast__date { font-family: var(--font-mono); font-size: 11px; color: var(--text); letter-spacing: 0.03em; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; color: #991b1b; letter-spacing: 0.12em; text-transform: uppercase; }
+  .live__dot { width: 6px; height: 6px; border-radius: 999px; background: #ef4444; animation: blink 2.5s infinite ease; }
+
+  /* Category nav */
+  .cats { display: flex; gap: 20px; padding: 18px 0 0; overflow-x: auto; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats__item { font-family: var(--font-sans); font-size: 13px; color: var(--text-muted); padding: 6px 0; white-space: nowrap; position: relative; transition: color 150ms; }
+  .cats__item:hover { color: var(--text); }
+  .cats__item.active { color: var(--text); }
+  .cats__item.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--text); }
+
+  /* Filters */
+  .filters { display: flex; gap: 10px; align-items: center; padding: 14px 0; flex-wrap: wrap; }
+  .input {
+    font-family: var(--font-sans); font-size: 12px; padding: 7px 11px;
+    border: 1px solid var(--border); border-radius: 4px; background: var(--bg-paper); color: var(--text);
+    outline: none;
+  }
+  .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+  .select { appearance: none; padding-right: 26px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='%23999' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center; }
+  .search { min-width: 220px; flex: 1; }
+
+  /* Featured article */
+  .featured { padding: 26px 0; border-bottom: 0.5px solid var(--border); }
+  .featured__srcline { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .featured__src { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+  .featured__title { font-family: var(--font-serif); font-size: 24px; font-weight: 400; line-height: 1.3; margin: 0 0 10px; letter-spacing: -0.005em; }
+  .featured__summary { font-family: var(--font-sans); font-size: 14px; line-height: 1.7; color: var(--text-muted); margin: 0 0 12px; max-width: 620px; }
+  .featured__meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  /* News list */
+  .news-list { padding: 8px 0 24px; }
+  .news-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 20px; padding: 20px 0; border-top: 0.5px solid var(--border); cursor: pointer; transition: opacity 150ms; align-items: baseline; }
+  .news-item:hover { opacity: 0.78; }
+  .news-item:last-child { border-bottom: 0.5px solid var(--border); }
+  .news-item__time { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.03em; padding-top: 2px; }
+  .news-item__src { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-tertiary); display: block; margin-bottom: 5px; }
+  .news-item__title { font-family: var(--font-serif); font-size: 14px; font-weight: 400; line-height: 1.45; color: var(--text); margin: 0 0 6px; }
+  .news-item__sum { font-family: var(--font-sans); font-size: 12px; line-height: 1.6; color: var(--text-muted); margin: 0; max-width: 480px; }
+  .news-item__badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+
+  /* ╔═════════════════════════════════════════════════════════════╗
+     ║                        FORTUNE VIEW                         ║
+     ╚═════════════════════════════════════════════════════════════╝ */
+
+  .ft-mast { text-align: center; padding: 56px 0 20px; }
+  .ft-mast__eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 12px; }
+  .ft-mast__sub { font-family: var(--font-serif); font-size: 14px; font-style: italic; color: var(--text-muted); margin: 0; }
+
+  @keyframes ft-spin-in {
+    from { opacity: 0; transform: rotate(-60deg) scale(0.85); }
+    to { opacity: 1; transform: rotate(0) scale(1); }
+  }
+  .shrine {
+    position: relative; width: 156px; height: 156px;
+    margin: 36px auto 32px; display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; border: 1px solid var(--border);
+  }
+  .shrine::before { content: ''; position: absolute; inset: 10px; border-radius: 999px; border: 1px solid var(--border-soft); }
+  .shrine__gua { font-family: var(--font-gua); font-size: 72px; color: var(--text); line-height: 1; animation: ft-spin-in 700ms ease; }
+
+  .gua-card { max-width: 540px; margin: 0 auto; border: 1px solid var(--border); border-radius: 12px; padding: 32px 36px; background: var(--bg-paper); text-align: center; }
+  .gua-card__name { font-family: var(--font-serif); font-size: 24px; font-weight: 600; letter-spacing: -0.005em; margin: 0 0 4px; }
+  .gua-card__xiang { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.09em; color: var(--text-tertiary); margin: 0 0 22px; }
+  .gua-card__verdict { font-family: var(--font-sans); font-size: 14px; line-height: 1.7; color: var(--text); padding-left: 14px; border-left: 2px solid var(--text); text-align: left; margin: 0 0 22px; }
+
+  .luck-bar { text-align: left; }
+  .luck-bar__lab { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+  .luck-bar__track { height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; border: 1px solid var(--border-soft); }
+  .luck-bar__fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--luck-xiaoji), var(--luck-ping)); transition: width 700ms ease; }
+
+  .advice { max-width: 540px; margin: 28px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .advice__cell { border: 1px solid var(--border); border-radius: 8px; padding: 18px 18px; background: var(--bg-paper); }
+  .advice__label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 8px; }
+  .advice__text { font-family: var(--font-sans); font-size: 13px; line-height: 1.55; color: var(--text); margin: 0; }
+
+  .ft-disclaimer { max-width: 540px; margin: 32px auto 48px; text-align: center; font-family: var(--font-sans); font-size: 11px; line-height: 1.6; color: var(--text-tertiary); font-style: italic; }
+</style>
+</head>
+<body>
+
+<!-- View switcher -->
+<div class="uk-chrome">
+  <div class="uk-chrome__title">LinXiangFinance · UI kit</div>
+  <div class="uk-chrome__tabs" role="tablist">
+    <button class="uk-chrome__tab active" data-tab="home">Home</button>
+    <button class="uk-chrome__tab" data-tab="news">News</button>
+    <button class="uk-chrome__tab" data-tab="fortune">Fortune</button>
+  </div>
+  <div class="uk-chrome__title" style="opacity:0.5;">740 px measure</div>
+</div>
+
+<!-- ══════════════════ HOME ══════════════════ -->
+<div class="uk-col" data-screen-label="01 Home" data-view="home">
+  <nav class="nav">
+    <div class="brand">临象<span class="lt">财经</span></div>
+    <div class="nav-links">
+      <a class="nav-link active" href="#" data-goto="home">首页</a>
+      <a class="nav-link" href="#" data-goto="news">金融新闻</a>
+      <a class="nav-link" href="#" data-goto="fortune">每日一卦</a>
+      <a class="nav-link" href="#">周报</a>
+      <a class="nav-link" href="#">关于我们</a>
+      <a class="nav-cta" href="#">立即开户 →</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <p class="hero__eyebrow">面向散户的金融资讯平台 · Retail intelligence</p>
+    <h1 class="hero__title">万象皆声，<em>唯静者能听</em></h1>
+    <p class="hero__desc">我们为普通投资者提供简洁、及时、不废话的市场资讯与交易参考。AI 摘要精华，每日更新，帮你在噪音中找到信号。</p>
+    <div class="hero__actions">
+      <a class="btn-outline" href="#">立即开户</a>
+      <a class="btn-link" href="#">了解更多 →</a>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stats__item"><div class="stats__val">实时</div><div class="stats__label">实时金融新闻</div></div>
+    <div class="stats__item"><div class="stats__val">AI</div><div class="stats__label">智能摘要</div></div>
+    <div class="stats__item"><div class="stats__val">周报</div><div class="stats__label">每周深度复盘</div></div>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-head__label">关于我们 · About</span>
+      <span class="sec-head__rule"></span>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <svg class="feature__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+        <h3 class="feature__title">实时资讯</h3>
+        <p class="feature__desc">聚合全球主流财经媒体，AI 自动摘要，第一时间掌握市场动态。</p>
+      </div>
+      <div class="feature">
+        <svg class="feature__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-6"/></svg>
+        <h3 class="feature__title">专业分析</h3>
+        <p class="feature__desc">每周深度复盘，涵盖宏观走势、板块轮动与关键技术位。</p>
+      </div>
+      <div class="feature">
+        <svg class="feature__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <h3 class="feature__title">合规经营</h3>
+        <p class="feature__desc">持牌运营，受监管机构监督，资金安全有保障，透明费率。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="two-col" style="margin-top: 40px;">
+    <div>
+      <div class="sec-head" style="margin-top: 0;">
+        <span class="sec-head__label">最新新闻 · LATEST</span>
+        <span class="sec-head__rule"></span>
+        <a class="sec-head__link" href="#" data-goto="news">查看全部 →</a>
+      </div>
+      <div>
+        <article class="news-item-h">
+          <p class="news-item-h__title">美联储会议纪要：官员对 6 月降息意见分歧加剧</p>
+          <p class="news-item-h__summary">多位票委表示通胀顽固度超出预期，市场将降息概率回调至 32%。</p>
+          <div class="news-item-h__meta">
+            <span class="news-item-h__source">Bloomberg</span>
+            <span class="dot-sep"></span>
+            <span class="news-item-h__time">3 分钟前</span>
+            <span class="badge badge--red">消极</span>
+            <span class="badge badge--red">高影响</span>
+          </div>
+        </article>
+        <article class="news-item-h">
+          <p class="news-item-h__title">比特币再破 11 万美元，现货 ETF 单日净流入 8.2 亿</p>
+          <p class="news-item-h__summary">贝莱德 IBIT 继续领跑，市场情绪从 Greed 推向 Extreme Greed。</p>
+          <div class="news-item-h__meta">
+            <span class="news-item-h__source">Reuters</span>
+            <span class="dot-sep"></span>
+            <span class="news-item-h__time">1 小时前</span>
+            <span class="badge badge--green">积极</span>
+            <span class="badge badge--amber">中等影响</span>
+          </div>
+        </article>
+        <article class="news-item-h">
+          <p class="news-item-h__title">英伟达财报前夜：分析师下调 Q2 出货预期</p>
+          <p class="news-item-h__summary">供应链消息称 H200 产能持续紧张，但需求端仍强劲。</p>
+          <div class="news-item-h__meta">
+            <span class="news-item-h__source">WSJ</span>
+            <span class="dot-sep"></span>
+            <span class="news-item-h__time">2 小时前</span>
+            <span class="badge badge--amber">中性</span>
+          </div>
+        </article>
+        <article class="news-item-h">
+          <p class="news-item-h__title">欧央行 Lagarde：通胀路径"基本符合预期"</p>
+          <p class="news-item-h__summary">欧元兑美元短线跳涨 40 点，但随后回吐部分涨幅。</p>
+          <div class="news-item-h__meta">
+            <span class="news-item-h__source">FT</span>
+            <span class="dot-sep"></span>
+            <span class="news-item-h__time">3 小时前</span>
+            <span class="badge badge--amber">中性</span>
+            <span class="badge badge--gray">低影响</span>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-head" style="margin-top: 0;">
+        <span class="sec-head__label">本周周报 · WEEKLY</span>
+        <span class="sec-head__rule"></span>
+      </div>
+      <div class="weekly">
+        <div class="weekly__head">
+          <h3 class="weekly__title">美联储的沉默 · 科技股的分化</h3>
+          <span class="weekly__week">2026 W16</span>
+        </div>
+        <div class="weekly__div"></div>
+        <ul class="weekly__bullets">
+          <li class="weekly__bullet"><span class="weekly__dot"></span><p>PPI 超预期，降息预期快速降温</p></li>
+          <li class="weekly__bullet"><span class="weekly__dot"></span><p>英伟达 vs AMD — 产能之争进入第二回合</p></li>
+          <li class="weekly__bullet"><span class="weekly__dot"></span><p>比特币现货 ETF 连续 12 日净流入</p></li>
+          <li class="weekly__bullet"><span class="weekly__dot"></span><p>美元指数关键 104.20 能否守住</p></li>
+        </ul>
+        <div class="weekly__div"></div>
+        <a class="btn-link" href="#">阅读完整周报 →</a>
+      </div>
+    </div>
+  </div>
+
+  <section style="margin-top: 8px;">
+    <div class="sec-head">
+      <span class="sec-head__label">今日一卦 · FORTUNE</span>
+      <span class="sec-head__rule"></span>
+    </div>
+    <div class="fortune-banner">
+      <div class="fortune-banner__shrine">䷀</div>
+      <div class="fortune-banner__body">
+        <div class="fortune-banner__top">
+          <span class="fortune-banner__name">乾为天</span>
+          <span class="fortune-tag fortune-tag--小吉">小吉</span>
+        </div>
+        <p class="fortune-banner__sub">元亨利贞 · 自强不息</p>
+        <p class="fortune-banner__verdict">今日宜守不宜攻。行情看似顺风，实则阳极将转；强势震荡后若追高，易成接盘之人。</p>
+      </div>
+      <a class="btn-outline btn-outline--sm fortune-banner__cta" href="#" data-goto="fortune">查看详情 →</a>
+    </div>
+  </section>
+
+  <div class="cta">
+    <div>
+      <h3 class="cta__title">准备好开始交易了吗？</h3>
+      <p class="cta__desc">开户流程简单，最快 5 分钟完成，即可访问全球市场。</p>
+    </div>
+    <a class="btn-outline btn-outline--sm" href="#">立即开户 →</a>
+  </div>
+
+  <footer class="footer">
+    <p class="footer__copy">© 2026 临象财经 · 投资有风险，入市需谨慎</p>
+    <div class="footer__links">
+      <a class="footer__link" href="#">隐私政策</a>
+      <a class="footer__link" href="#">使用条款</a>
+      <a class="footer__link" href="#">联系我们</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ══════════════════ NEWS ══════════════════ -->
+<div class="uk-col" data-screen-label="02 News" data-view="news" style="display:none;">
+  <nav class="nav">
+    <div class="brand">临象<span class="lt">财经</span></div>
+    <div class="nav-links">
+      <a class="nav-link" href="#" data-goto="home">首页</a>
+      <a class="nav-link active" href="#">金融新闻</a>
+      <a class="nav-link" href="#" data-goto="fortune">每日一卦</a>
+      <a class="nav-link" href="#">周报</a>
+      <a class="nav-cta" href="#">立即开户 →</a>
+    </div>
+  </nav>
+
+  <section class="news-mast">
+    <p class="news-mast__eyebrow">最新资讯 · Real-time news</p>
+    <h1 class="news-mast__title">市场速览</h1>
+    <div class="news-mast__meta-bar">
+      <span class="news-mast__date">2026年4月22日 · 星期三</span>
+      <span class="dot-sep"></span>
+      <span class="news-mast__date" id="live-clock">14:32:07</span>
+      <span style="flex:1;"></span>
+      <span class="live"><span class="live__dot"></span>Live · 实时</span>
+    </div>
+
+    <nav class="cats">
+      <a class="cats__item active" href="#">全部</a>
+      <a class="cats__item" href="#">加密 Crypto</a>
+      <a class="cats__item" href="#">政策 Policy</a>
+      <a class="cats__item" href="#">指数 Indices</a>
+      <a class="cats__item" href="#">外汇 Forex</a>
+      <a class="cats__item" href="#">大宗 Commodities</a>
+      <a class="cats__item" href="#">个股 Equities</a>
+    </nav>
+
+    <div class="filters">
+      <input class="input search" type="search" placeholder="搜索新闻 / Search…">
+      <select class="input select"><option>所有情绪 · All sentiment</option><option>积极</option><option>中性</option><option>消极</option></select>
+      <select class="input select"><option>影响 · All impact</option><option>High</option><option>Medium</option><option>Low</option></select>
+    </div>
+  </section>
+
+  <article class="featured">
+    <div class="featured__srcline">
+      <span class="featured__src">BLOOMBERG · 彭博</span>
+      <span class="dot-sep"></span>
+      <span class="news-item__time">14:32 · 3 分钟前</span>
+      <span class="badge badge--red">消极</span>
+      <span class="badge badge--red">高影响</span>
+    </div>
+    <h2 class="featured__title">美联储会议纪要：官员对 6 月降息意见分歧加剧，点阵图或再度上移</h2>
+    <p class="featured__summary">最新公布的 4 月会议纪要显示，多位票委表示通胀顽固度超出预期，部分成员认为 2026 年仅降息一次更为审慎。市场将 6 月降息概率从 58% 快速回调至 32%，美债收益率全线走高，两年期突破 4.80%。</p>
+    <div class="featured__meta">
+      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.03em;">标签：</span>
+      <span class="badge badge--gray">Policy · 政策</span>
+      <span class="badge badge--gray">FOMC</span>
+      <span class="badge badge--gray">Rates</span>
+    </div>
+  </article>
+
+  <div class="news-list">
+    <article class="news-item">
+      <span class="news-item__time">13:08</span>
+      <div>
+        <span class="news-item__src">REUTERS · 路透</span>
+        <p class="news-item__title">比特币再破 11 万美元，现货 ETF 单日净流入 8.2 亿美元</p>
+        <p class="news-item__sum">贝莱德 IBIT 继续领跑，机构资金连续 12 日净流入。市场情绪指数从 Greed 推向 Extreme Greed，但永续合约资金费率已升至 0.08%/8h，杠杆多头拥挤度较高。</p>
+      </div>
+      <div class="news-item__badges">
+        <span class="badge badge--green">积极</span>
+        <span class="badge badge--amber">中等影响</span>
+      </div>
+    </article>
+    <article class="news-item">
+      <span class="news-item__time">11:45</span>
+      <div>
+        <span class="news-item__src">WSJ · 华尔街日报</span>
+        <p class="news-item__title">英伟达财报前夜：分析师下调 Q2 出货预期，但维持买入评级</p>
+        <p class="news-item__sum">供应链消息称 H200 产能持续紧张，台积电 CoWoS 产能要到 Q3 才能明显释放。尽管出货受限，摩根士丹利仍将目标价从 145 上调至 162 美元。</p>
+      </div>
+      <div class="news-item__badges">
+        <span class="badge badge--amber">中性</span>
+      </div>
+    </article>
+    <article class="news-item">
+      <span class="news-item__time">10:22</span>
+      <div>
+        <span class="news-item__src">FINANCIAL TIMES</span>
+        <p class="news-item__title">Lagarde：欧元区通胀路径"基本符合预期"，6 月降息悬念再起</p>
+        <p class="news-item__sum">欧央行行长 Lagarde 在芬兰央行论坛上表示，基础通胀仍需观察服务业价格黏性。欧元兑美元短线跳涨 40 点后回吐部分涨幅，德债收益率曲线走陡。</p>
+      </div>
+      <div class="news-item__badges">
+        <span class="badge badge--amber">中性</span>
+        <span class="badge badge--gray">低影响</span>
+      </div>
+    </article>
+    <article class="news-item">
+      <span class="news-item__time">09:14</span>
+      <div>
+        <span class="news-item__src">CNBC</span>
+        <p class="news-item__title">黄金突破 2,480 美元，创历史新高，央行购金与地缘避险双轮驱动</p>
+        <p class="news-item__sum">WGC 数据显示，全球央行 Q1 净购金 290 吨，中国央行连续第 18 个月增持。COMEX 黄金持仓报告显示投机性多头已接近 2024 年高位。</p>
+      </div>
+      <div class="news-item__badges">
+        <span class="badge badge--green">积极</span>
+        <span class="badge badge--amber">中等影响</span>
+      </div>
+    </article>
+    <article class="news-item">
+      <span class="news-item__time">08:01</span>
+      <div>
+        <span class="news-item__src">NIKKEI · 日经</span>
+        <p class="news-item__title">日银 YCC 松绑后首次利率决议，日元波动率暗涨</p>
+        <p class="news-item__sum">日银将于下周四公布决议，期权市场 1 周 USDJPY ATM 隐含波动率升至 11.2%，为 2024 年初以来最高。做多波动率的对冲基金已开始密集布局。</p>
+      </div>
+      <div class="news-item__badges">
+        <span class="badge badge--amber">中性</span>
+      </div>
+    </article>
+  </div>
+
+  <footer class="footer">
+    <p class="footer__copy">© 2026 临象财经 · 投资有风险，入市需谨慎</p>
+    <div class="footer__links">
+      <a class="footer__link" href="#">隐私政策</a>
+      <a class="footer__link" href="#">使用条款</a>
+      <a class="footer__link" href="#">联系我们</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ══════════════════ FORTUNE ══════════════════ -->
+<div class="uk-col" data-screen-label="03 Fortune" data-view="fortune" style="display:none;">
+  <nav class="nav">
+    <div class="brand">临象<span class="lt">财经</span></div>
+    <div class="nav-links">
+      <a class="nav-link" href="#" data-goto="home">首页</a>
+      <a class="nav-link" href="#" data-goto="news">金融新闻</a>
+      <a class="nav-link active" href="#">每日一卦</a>
+      <a class="nav-link" href="#">周报</a>
+      <a class="nav-cta" href="#">立即开户 →</a>
+    </div>
+  </nav>
+
+  <section class="ft-mast">
+    <p class="ft-mast__eyebrow">每日一卦 · 交易玄机</p>
+    <p class="ft-mast__sub">四月廿二 · 乙巳年戊申月壬辰日</p>
+  </section>
+
+  <div class="shrine" id="shrine">
+    <div class="shrine__gua">䷀</div>
+  </div>
+
+  <div class="gua-card">
+    <h2 class="gua-card__name">乾为天</h2>
+    <p class="gua-card__xiang">元亨利贞 · 自强不息</p>
+    <p class="gua-card__verdict">今日宜守不宜攻。行情看似顺风，实则阳极将转；强势震荡后若追高，易成接盘之人。守住既有仓位，不做多余动作，便是今日最大的智慧。</p>
+    <div class="luck-bar">
+      <div class="luck-bar__lab"><span>财运指数 · Fortune Index</span><span>68 · 小吉</span></div>
+      <div class="luck-bar__track"><div class="luck-bar__fill" id="luck-fill" data-target="68"></div></div>
+    </div>
+  </div>
+
+  <div class="advice">
+    <div class="advice__cell">
+      <p class="advice__label">今日操作 · Action</p>
+      <p class="advice__text">观望为上。已有仓位可持，无仓位不宜盲目进场。</p>
+    </div>
+    <div class="advice__cell">
+      <p class="advice__label">仓位建议 · Position</p>
+      <p class="advice__text">半仓以内。留足子弹应对午后可能的急跌试探。</p>
+    </div>
+    <div class="advice__cell">
+      <p class="advice__label">止损心法 · Stop loss</p>
+      <p class="advice__text">以日线 MA20 为界；破位即出，不给"这次会反弹"留幻想。</p>
+    </div>
+    <div class="advice__cell">
+      <p class="advice__label">吉时 · Auspicious hour</p>
+      <p class="advice__text">巳时（09:00–11:00）· 午后申酉时宜观不宜动。</p>
+    </div>
+  </div>
+
+  <p class="ft-disclaimer">本卦象纯属娱乐，亏损概不负责，盈利请记得烧香还愿。<br>For entertainment only. Losses are not our concern; profits — remember the incense.</p>
+
+  <footer class="footer">
+    <p class="footer__copy">© 2026 临象财经 · 投资有风险，入市需谨慎</p>
+    <div class="footer__links">
+      <a class="footer__link" href="#">隐私政策</a>
+      <a class="footer__link" href="#">使用条款</a>
+      <a class="footer__link" href="#">联系我们</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // ── View switcher ─────────────────────────────────────────────
+  const tabs = document.querySelectorAll('.uk-chrome__tab');
+  const views = document.querySelectorAll('[data-view]');
+  function setView(name) {
+    views.forEach(v => v.style.display = v.dataset.view === name ? '' : 'none');
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    try { localStorage.setItem('lx-ui-view', name); } catch(e){}
+    if (name === 'fortune') animateLuck();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  tabs.forEach(t => t.addEventListener('click', () => setView(t.dataset.tab)));
+  document.querySelectorAll('[data-goto]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    setView(a.dataset.goto);
+  }));
+  // restore
+  try {
+    const saved = localStorage.getItem('lx-ui-view');
+    if (saved) setView(saved);
+  } catch(e){}
+
+  // ── Live clock on News ────────────────────────────────────────
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function tick() {
+    const el = document.getElementById('live-clock');
+    if (!el) return;
+    const d = new Date();
+    el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ── Luck bar animation on Fortune ─────────────────────────────
+  function animateLuck() {
+    const fill = document.getElementById('luck-fill');
+    if (!fill) return;
+    fill.style.width = '0%';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        fill.style.width = fill.dataset.target + '%';
+      });
+    });
+  }
+  // If starting on fortune, animate on load
+  if (document.querySelector('[data-view="fortune"]').style.display !== 'none') {
+    setTimeout(animateLuck, 200);
+  }
+</script>
+</body>
+</html>
